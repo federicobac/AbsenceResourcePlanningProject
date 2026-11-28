@@ -32,4 +32,18 @@ public class AccountantHolidayRequestController(HolidayRequestService service) :
             accountantId,
             dto));
     }
+
+    [HttpPost("{requestId}/approve")]
+    public ActionResult<HolidayRequestDto> ApproveRequest(string requestId, ApproveHolidayRequestRequestDto dto)
+    {
+        var accountantId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (accountantId is null)
+            return Unauthorized();
+
+        return Ok(service.ApproveRequest(
+            requestId,
+            accountantId,
+            dto));
+    }
 }
