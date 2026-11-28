@@ -187,7 +187,7 @@ public class HolidayRequestService(
                     horizon = earningAccount.UsagePeriodEnd;
             }
         }
-        var approvedrequests = db.HolidayRequests
+        var approvedRequests = db.HolidayRequests
             .Where(r =>
                 r.UserId == userId && 
                 r.AccountType == dto.AccountType &&
@@ -195,7 +195,7 @@ public class HolidayRequestService(
                 r.StartDate <= horizon)
             .ToList();
 
-        foreach (var request in approvedrequests)
+        foreach (var request in approvedRequests)
         {
             bool posted = db.HolidayAccountEntries.Any(e =>
                 e.ReferenceId == request.HolidayRequestId &&
@@ -317,13 +317,13 @@ public class HolidayRequestService(
             foreach (var account in projection.Accounts
                          .OrderBy(a => a.UsagePeriodEnd))
             {
-                decimal avaliable = account.BalanceHours -
+                decimal available = account.BalanceHours -
                                     Spent(account.EarningPeriodStart, day.Date);
                 
-                if (avaliable <= 0)
+                if (available <= 0)
                     continue;
                 
-                decimal consumed = Math.Min(remaining, avaliable);
+                decimal consumed = Math.Min(remaining, available);
                 
                 allocations.Add(new SimulatedDeduction(
                     day.Date,
@@ -339,7 +339,7 @@ public class HolidayRequestService(
                 continue;
 
             if (dto.AccountType == HolidayAccount.SixthWeek)
-                throw new ValidationException($"$Insuficient sixth-week holiday hours on{day.Date}");
+                throw new ValidationException($"Insuficient sixth-week holiday hours on{day.Date}");
 
             var currentAccount = projection.Accounts
                 .FirstOrDefault(a =>
@@ -466,7 +466,7 @@ public class HolidayRequestService(
         return new HolidayRequestDto(request);
     }
 
-    public List<HolidayRequestDto> GetMyRequest(string userId)
+    public List<HolidayRequestDto> GetMyRequests(string userId)
     {
         if (!db.Users.Any(u =>
                 u.UserId == userId &&
@@ -484,7 +484,7 @@ public class HolidayRequestService(
             .ToList();
     }
 
-    public List<HolidayRequestDto> GetPendingRequest()
+    public List<HolidayRequestDto> GetPendingRequests()
     {
         return db.HolidayRequests
             .Where(r=> r.Status == HolidayRequest.Pending)
@@ -537,7 +537,7 @@ public class HolidayRequestService(
         DateOnly holidayDate)
     {
      var account = holidayAccountService
-         .GetProjectionAcconts(userId,holidayDate)
+         .GetProjectionAccounts(userId,holidayDate)
          .FirstOrDefault(a => 
              a.AccountType == accountType &&
              a.EarningPeriodStart == earningPeriodStart && 
@@ -636,7 +636,7 @@ public class HolidayRequestService(
             throw new ValidationException("Holiday account allocations does not match requested hours");
         }
 
-        var decuctions = calculation.NewAllocations
+        var deductions = calculation.NewAllocations
             .GroupBy(a => new
             {
                 a.Date,
@@ -650,7 +650,7 @@ public class HolidayRequestService(
             })
             .ToList();
 
-        foreach (var deduction in decuctions)
+        foreach (var deduction in deductions)
         {
             string accountId = GetOrCreateAllocationAccount(
                 request.UserId,

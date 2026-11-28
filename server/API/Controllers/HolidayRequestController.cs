@@ -72,6 +72,6 @@ public class HolidayRequestController(
         if (userId is null)
             return Unauthorized();
         
-        return Ok(service.GetMyRequest(userId));
+        return Ok(service.GetMyRequests(userId));
     }
 }

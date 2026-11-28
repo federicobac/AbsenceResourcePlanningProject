@@ -200,7 +200,7 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
             .Sum();
     }
 
-    public List<HolidayAccount> GetProjectionAcconts(string userId, DateOnly targetDate)
+    public List<HolidayAccount> GetProjectionAccounts(string userId, DateOnly targetDate)
 
     {
         if (!db.Users.Any(u =>

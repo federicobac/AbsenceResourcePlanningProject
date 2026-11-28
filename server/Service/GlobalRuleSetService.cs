@@ -17,7 +17,7 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
         return DateOnly.FromDateTime(danishTime);
     }
 
-    private static void EnsureSchedule(GlobalRuleSet ruleSet)
+    private static void EnsureScheduled(GlobalRuleSet ruleSet)
     {
         if (ruleSet.ValidFrom <= Today())
             throw new ValidationException("This rule set is already active or historical" +
@@ -44,7 +44,7 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
         if (ruleSet.FullTimeWeeklyHours <= 0)
             throw new ValidationException(" Full-Time Weekly Hours must be greater than zero");
         
-        if (ruleSet.StatutoryAnnualDays <0)
+        if (ruleSet.StatutoryAnnualDays <= 0)
             throw new ValidationException(" Statutory annual days must be greater than zero");
         
         if (ruleSet.MainHolidayDays <=0 ||
@@ -83,6 +83,11 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
             ruleSet.MainHolidayEndMonth,
             ruleSet.MainHolidayEndDay,
             "Main holiday end");
+        
+        ValidateMonthDay(
+            ruleSet.SixthWeekEarningStartMonth,
+            ruleSet.SixthWeekEarningStartDay,
+            "Sixth-week earning start");
         
         ValidateMonthDay(
             ruleSet.SixthWeekUsageStartMonth,
@@ -299,7 +304,7 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
         if (ruleSet is null)
             throw new ValidationException("Rule set not found");
         
-        EnsureSchedule(ruleSet);
+        EnsureScheduled(ruleSet);
         ApplyUpdates(ruleSet,dto);
         ValidateRuleSet(ruleSet);
         db.Update(ruleSet);
@@ -321,7 +326,7 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
         
         var ruleSet = ruleSets[index];
         
-        EnsureSchedule(ruleSet);
+        EnsureScheduled(ruleSet);
         
         if (index == 0)
             throw new ValidationException("The initial rule set cannot be deleted");

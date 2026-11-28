@@ -89,7 +89,7 @@ public class Seeder(
             db.Insert(new RulePreset
             {
                 RulePresetCode = RulePreset.Minimum,
-                Name = "Ferieloven (minimun)"
+                Name = "Ferieloven (minimum)"
             });
         }
 

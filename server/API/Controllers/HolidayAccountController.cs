@@ -28,7 +28,7 @@ public class HolidayAccountController(
 
     [Authorize(Roles = UserRoles.Admin + "," + UserRoles.Accountant)]
     [HttpGet("user/{userId}")]
-    public List<HolidayAccountDto> GetEmpployeeAcounts(string userId)
+    public List<HolidayAccountDto> GetEmployeeAccounts(string userId)
     {
         return service.GetAccounts(userId);
     }

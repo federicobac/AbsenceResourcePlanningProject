@@ -21,7 +21,7 @@ public class HolidayBalanceProjectionService(
             throw new ValidationException("Invalid holiday account type");
 
         var accounts = holidayAccountService
-            .GetProjectionAcconts(userId, date)
+            .GetProjectionAccounts(userId, date)
             .Where(a => a.AccountType == accountType)
             .OrderBy(a => a.UsagePeriodEnd)
             .ToList();

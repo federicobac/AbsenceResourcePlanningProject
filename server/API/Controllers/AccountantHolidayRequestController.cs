@@ -8,14 +8,14 @@ using Service.Security;
 namespace API.Controllers;
 
 [ApiController]
-[Route("api/HolidayRequests/review")]
+[Route("api/HolidayRequest/review")]
 [Authorize(Roles = UserRoles.Accountant)]
 public class AccountantHolidayRequestController(HolidayRequestService service) : ControllerBase
 {
     [HttpGet("pending")]
     public ActionResult<List<HolidayRequestDto>> GetPendingRequest()
     {
-        return Ok(service.GetPendingRequest());
+        return Ok(service.GetPendingRequests());
     }
 
     [HttpPost("{requestId}/reject")]

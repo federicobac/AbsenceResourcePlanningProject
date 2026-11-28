@@ -34,13 +34,13 @@ public class HolidayAccrualService(
 
         decimal weeklyHours = workingScheduleService.GetWeeklyHoursForDate(userId, date);
         
-        int daysIsMonth = DateTime.DaysInMonth(date.Year, date.Month);
+        int daysInMonth = DateTime.DaysInMonth(date.Year, date.Month);
 
         if (accountType == HolidayAccount.Statutory)
         {
             decimal annualHours = rules.StatutoryAnnualDays / 5m * weeklyHours;
             
-            return annualHours / 12 / daysIsMonth;
+            return annualHours / 12 / daysInMonth;
         }
 
         decimal sixthWeekAnnualHours =
@@ -48,7 +48,7 @@ public class HolidayAccrualService(
                 weeklyHours /
                 rules.FullTimeWeeklyHours;
         
-        return sixthWeekAnnualHours / 12m / daysIsMonth;
+        return sixthWeekAnnualHours / 12m / daysInMonth;
 
 
     }
@@ -197,7 +197,7 @@ public class HolidayAccrualService(
 
         var createdEntries = new List<HolidayAccountEntryDto>();
 
-        string reference = $"ACCRUAL: {monthStart:yyyy-MM}";
+        string reference = $"ACCRUAL:{monthStart:yyyy-MM}";
 
         foreach (var (accountId, value) in totals)
         {
