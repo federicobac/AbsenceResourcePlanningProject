@@ -12,7 +12,8 @@ public class HolidayRequestService(
     HolidayBalanceProjectionService projectionService,
     GlobalRuleSetService globalRuleSetService,
     WorkingScheduleService workingScheduleService,
-    HolidayDateService holidayDateService)
+    HolidayDateService holidayDateService,
+    HolidayAccountService holidayAccountService)
 { 
     private static DateOnly Today()
     {
@@ -43,10 +44,15 @@ public class HolidayRequestService(
             throw new ValidationException("Holiday requests cannot start in the past");
     }
 
-    private void ValidateNoOverlap(string userId, DateOnly startDate, DateOnly endDate)
+    private void ValidateNoOverlap(
+        string userId, 
+        DateOnly startDate, 
+        DateOnly endDate,
+        string? excludedRequestId = null)
     {
         bool overlaps = db.HolidayRequests.Any(r => 
-            r.UserId == userId && 
+            r.UserId == userId &&
+            r.HolidayRequestId != excludedRequestId &&
             (r.Status == HolidayRequest.Pending || r.Status == HolidayRequest.Approved) &&
             r.StartDate <= endDate && r.EndDate >= startDate);
 
@@ -56,7 +62,8 @@ public class HolidayRequestService(
 
     public HolidayDeductionPreviewDto PreviewRequest(
         string userId,
-        CreateHolidayRequestRequestDto dto)
+        CreateHolidayRequestRequestDto dto,
+        string? excludedRequestId = null)
     {
         if (!db.Users.Any(u => u.UserId == userId && u.Role == UserRoles.Employee))
         { throw new ValidationException("Employee not found"); }
@@ -64,7 +71,11 @@ public class HolidayRequestService(
         //Validate request
         ValidateAccountType(dto.AccountType);
         ValidateDates(dto.StartDate, dto.EndDate);
-        ValidateNoOverlap(userId, dto.StartDate, dto.EndDate);
+        ValidateNoOverlap(
+            userId, 
+            dto.StartDate, 
+            dto.EndDate,
+            excludedRequestId);
         
         // Calculate requested hours
         return deductionService.PreviewDeduction(userId, dto.StartDate, dto.EndDate);
@@ -120,14 +131,20 @@ public class HolidayRequestService(
     private record SimulatedDeduction(
         DateOnly Date,
         DateOnly EarningPeriodStart,
-        decimal Hours);
+        decimal Hours,
+        bool IsNewRequest);
+    
+    private record FundingCalculation(
+        HolidayFundingPreviewDto Preview,
+        List<SimulatedDeduction> NewAllocations);
 
-    public HolidayFundingPreviewDto PreviewFunding(
+    private FundingCalculation EvaluateFunding(
         string userId,
-        CreateHolidayRequestRequestDto dto)
+        CreateHolidayRequestRequestDto dto,
+        string? excludedRequestId = null)
     {
         // Reuse our existing validation and deduction calculation
-        var deduction = PreviewRequest(userId, dto);
+        var deduction = PreviewRequest(userId, dto, excludedRequestId);
 
         var plannedDays = deduction.Days
             .Select(d => new PlannedHolidayDay(
@@ -157,8 +174,8 @@ public class HolidayRequestService(
                     throw new ValidationException(
                         $"No statutory earning account found for {day.Date}");
 
-                if (earningAccount.EarningPeriodEnd > horizon)
-                    horizon = earningAccount.EarningPeriodEnd;
+                if (earningAccount.UsagePeriodEnd > horizon)
+                    horizon = earningAccount.UsagePeriodEnd;
             }
         }
 
@@ -239,7 +256,8 @@ public class HolidayRequestService(
                 allocations.Add(new SimulatedDeduction(
                     day.Date,
                     account.EarningPeriodStart,
-                    consumed));
+                    consumed,
+                    day.IsNewRequest));
 
                 remaining -= consumed;
 
@@ -268,7 +286,8 @@ public class HolidayRequestService(
             allocations.Add(new SimulatedDeduction(
                 day.Date,
                 currentAccount.EarningPeriodStart,
-                remaining));
+                remaining,
+                day.IsNewRequest));
 
             decimal balanceAfterDebt = currentAccount.BalanceHours - Spent(currentAccount.EarningPeriodStart, day.Date);
 
@@ -289,6 +308,71 @@ public class HolidayRequestService(
 
             recoveryPeriods[currentAccount.EarningPeriodStart] =
                 currentAccount.EarningPeriodEnd;
+        }
+        
+        // Check future approved deductions already stored in the ledger
+        var postedDates =
+            (from entry in db.HolidayAccountEntries
+             join account in db.HolidayAccounts
+                 on entry.HolidayAccountId equals account.HolidayAccountId
+             where account.UserId == userId
+                   && account.AccountType == dto.AccountType
+                   && entry.EntryType == "DEDUCTION"
+                   && entry.EffectiveDate >= dto.StartDate
+                   && entry.EffectiveDate <= horizon
+             select entry.EffectiveDate)
+            .Distinct()
+            .ToList();
+
+        var datesToCheck = postedDates
+            .Concat(deduction.Days.Select(d => d.Date))
+            .Distinct()
+            .OrderBy(d => d);
+
+        foreach (var date in datesToCheck)
+        {
+            var projection = projectionService.GetProjectedBalance(
+                userId,
+                dto.AccountType,
+                date);
+
+            foreach (var account in projection.Accounts)
+            {
+                decimal balance = account.BalanceHours -
+                    Spent(account.EarningPeriodStart, date);
+
+                if (balance >= 0)
+                    continue;
+
+                // Sixth-week accounts cannot have a negative balance
+                if (dto.AccountType == HolidayAccount.SixthWeek)
+                    throw new ValidationException($"Insufficient sixth-week holiday hours on {date}");
+
+                // Statutory debt must belong to the earning period active when the debt occurs
+                if (date < account.EarningPeriodStart ||
+                    date > account.EarningPeriodEnd)
+                {
+                    throw new ValidationException($"Statutory holiday account cannot remain negative on {date}");
+                }
+
+                decimal debt = -balance;
+
+                decimal limit = GetDebtLimitHours(userId, date);
+
+                if (debt > limit)
+                    throw new ValidationException($"Statutory holiday debt exceeds the permitted limit on {date}");
+
+                requiresDebt = true;
+
+                if (debt > peakDebtHours)
+                {
+                    peakDebtHours = debt;
+                    debtLimitHours = limit;
+                }
+
+                recoveryPeriods[account.EarningPeriodStart] =
+                    account.EarningPeriodEnd;
+            }
         }
 
         // Check that all simulated debt is recovered by
@@ -329,13 +413,26 @@ public class HolidayRequestService(
         decimal finalBalance = finalProjection.Accounts.Sum(a =>
             a.BalanceHours - Spent(a.EarningPeriodStart, dto.EndDate));
 
-        return new HolidayFundingPreviewDto(
+        var preview = new HolidayFundingPreviewDto(
             deduction,
             finalBalance,
             requiresDebt,
             peakDebtHours,
             debtLimitHours,
             recoveries);
+
+        return new FundingCalculation(
+            preview,
+            allocations
+                .Where(a => a.IsNewRequest)
+                .ToList());
+    }
+    
+    public HolidayFundingPreviewDto PreviewFunding(
+        string userId,
+        CreateHolidayRequestRequestDto dto)
+    {
+        return EvaluateFunding(userId, dto).Preview;
     }
 
     public HolidayRequestDto CreateRequest(
@@ -437,6 +534,180 @@ public class HolidayRequestService(
         
         transaction.Commit();
         
+        return new HolidayRequestDto(request);
+    }
+
+    private string GetOrCreateAllocationAccount(
+        string userId,
+        string accountType,
+        DateOnly earningPeriodStart,
+        DateOnly holidayDate)
+    {
+        var account = holidayAccountService
+            .GetProjectionAccounts(userId, holidayDate)
+            .FirstOrDefault(a =>
+                a.AccountType == accountType &&
+                a.EarningPeriodStart == earningPeriodStart &&
+                a.UsagePeriodStart <= holidayDate &&
+                a.UsagePeriodEnd >= holidayDate);
+
+        if (account is null)
+            throw new ValidationException($"No eligible holiday account found for {holidayDate}");
+        
+        // Existing account
+        if (!string.IsNullOrEmpty(account.HolidayAccountId))
+            return account.HolidayAccountId;
+        
+        // The projection identified a future account that hasn't been persisted yet
+        var newAccount = new HolidayAccount
+        {
+            HolidayAccountId = Guid.NewGuid().ToString(),
+            UserId = userId,
+            AccountType = account.AccountType,
+
+            EarningPeriodStart = account.EarningPeriodStart,
+            EarningPeriodEnd = account.EarningPeriodEnd,
+
+            UsagePeriodStart = account.UsagePeriodStart,
+            UsagePeriodEnd = account.UsagePeriodEnd
+        };
+
+        db.Insert(newAccount);
+        
+        return newAccount.HolidayAccountId;
+    }
+
+    public HolidayRequestDto ApproveRequest(
+        string requestId,
+        string accountantId,
+        ApproveHolidayRequestRequestDto dto)
+    {
+        using var transaction = db.BeginTransaction();
+
+        // 1. Validate Accountant
+        if (!db.Users.Any(u =>
+                u.UserId == accountantId &&
+                u.Role == UserRoles.Accountant))
+        {
+            throw new ValidationException("Accountant not found");
+        }
+
+        // 2. Retrieve request
+        var request = db.HolidayRequests
+            .FirstOrDefault(r =>
+                r.HolidayRequestId == requestId);
+
+        if (request is null)
+            throw new ValidationException("Holiday request not found");
+
+        // 3. Only Pending requests can be approved
+        if (request.Status != HolidayRequest.Pending)
+            throw new ValidationException("Only pending holiday requests can be approved");
+
+        // 4. Prevent duplicate ledger posting
+        if (db.HolidayAccountEntries.Any(e =>
+                e.ReferenceId == request.HolidayRequestId &&
+                e.EntryType == "DEDUCTION"))
+        {
+            throw new ValidationException("Holiday deductions have already been recorded");
+        }
+
+        // 5. Reconstruct the original Employee request
+        var requestDto = new CreateHolidayRequestRequestDto
+        {
+            AccountType = request.AccountType,
+            StartDate = request.StartDate,
+            EndDate = request.EndDate,
+            Comment = request.Comment
+        };
+
+        // 6. Revalidate funding, excluding this request from the overlap check
+        var calculation = EvaluateFunding(
+            request.UserId,
+            requestDto,
+            request.HolidayRequestId);
+
+        var funding = calculation.Preview;
+
+        // 7. Prevent silently changing an existing request's hours
+        if (funding.Deduction.TotalHours != request.RequestedHours)
+        {
+            throw new ValidationException(
+                "The requested holiday hours have changed. The employee must submit a new request.");
+        }
+
+        // 8. Explicit debt authorization
+        if (funding.RequiresDebt && !dto.AuthorizeDebt)
+        {
+            throw new ValidationException(
+                "Explicit authorization is required for statutory holiday debt");
+        }
+
+        if (!funding.RequiresDebt && dto.AuthorizeDebt)
+        {
+            throw new ValidationException(
+                "This request does not require statutory holiday debt authorization");
+        }
+
+        // 9. Verify that every requested hour was allocated
+        decimal allocatedHours = calculation.NewAllocations
+            .Sum(a => a.Hours);
+
+        if (allocatedHours != request.RequestedHours)
+        {
+            throw new ValidationException("Holiday account allocation does not match requested hours");
+        }
+
+        // 10. Group allocations by holiday date and earning period
+        var deductions = calculation.NewAllocations
+            .GroupBy(a => new
+            {
+                a.Date,
+                a.EarningPeriodStart
+            })
+            .Select(g => new
+            {
+                g.Key.Date,
+                g.Key.EarningPeriodStart,
+                Hours = g.Sum(a => a.Hours)
+            })
+            .ToList();
+
+        // 11. Create negative ledger entries
+        foreach (var deduction in deductions)
+        {
+            string accountId = GetOrCreateAllocationAccount(
+                request.UserId,
+                request.AccountType,
+                deduction.EarningPeriodStart,
+                deduction.Date);
+
+            db.Insert(new HolidayAccountEntry
+            {
+                HolidayAccountEntryId = Guid.NewGuid().ToString(),
+                HolidayAccountId = accountId,
+                EffectiveDate = deduction.Date,
+                EntryType = "DEDUCTION",
+                Hours = -deduction.Hours,
+                ReferenceId = request.HolidayRequestId,
+                CreatedAtUtc = DateTime.UtcNow
+            });
+        }
+
+        // 12. Record Accountant approval
+        request.Status = HolidayRequest.Approved;
+
+        request.DebtAuthorized = funding.RequiresDebt && dto.AuthorizeDebt;
+
+        request.ReviewedByUserId = accountantId;
+        request.ReviewedAtUtc = DateTime.UtcNow;
+        request.ReviewComment = dto.ReviewComment?.Trim();
+
+        db.Update(request);
+
+        // 13. Save everything together
+        transaction.Commit();
+
         return new HolidayRequestDto(request);
     }
 }
