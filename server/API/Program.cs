@@ -10,10 +10,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 var mappingSchema = new MappingSchema();
 
-mappingSchema.SetConverter<DateTime, TimeOnly>(dt => TimeOnly.FromDateTime(dt));
+mappingSchema.SetConverter<DateTime, TimeOnly>(
+    dt => TimeOnly.FromDateTime(dt));
 
 var options = new DataOptions<MyDatabaseConnection>(
-    new DataOptions().UseSQLite("Data Source=../Infra/db.db").UseMappingSchema(mappingSchema));
+    new DataOptions()
+        .UseSQLite("Data Source=../Infra/db.db")
+        .UseMappingSchema(mappingSchema));
 
 var jwtSettings = builder.Configuration
     .GetSection(JwtSettings.SectionName)

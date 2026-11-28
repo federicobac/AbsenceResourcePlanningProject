@@ -10,7 +10,9 @@ namespace Service;
 public class UserService(
     MyDatabaseConnection db,
     IPasswordHasher passwordHasher,
-    ITokenService tokenService)
+    ITokenService tokenService,
+    WorkingScheduleService workingScheduleService,
+    HolidayAccountService holidayAccountService)
 {
     public LoginResponseDto? Login(LoginRequestDto loginRequestDto)
     {
@@ -68,7 +70,10 @@ public class UserService(
             throw new ValidationException("Username already exists");
 
         string passwordHash = passwordHasher.HashAndSaltPassword(dto.Password);
-
+        
+        if (dto.WorkingSchedule is null)
+            throw new ValidationException("WorkingSchedule is required");
+        
         var user = new User()
         {
             UserId = Guid.NewGuid().ToString(),
@@ -77,7 +82,21 @@ public class UserService(
             PasswordHash = passwordHash,
             Role = UserRoles.Employee
         };
+        
+        using var transaction = db.BeginTransaction();
+        
         db.Insert(user);
+
+        workingScheduleService.CreateSchedule(
+            user.UserId,
+            dto.WorkingSchedule);
+        
+        holidayAccountService.EnsureAccountsForDate(
+            user.UserId,
+            dto.WorkingSchedule.ValidFrom);
+        
+        transaction.Commit();
+        
         return new UserDto(user);
     }
 
@@ -126,8 +145,30 @@ public class UserService(
 
         if (user is null)
             throw new ValidationException("User not found");
+        
+        var accountIds = db.HolidayAccounts
+            .Where(a => a.UserId == id)
+            .Select(a => a.HolidayAccountId)
+            .ToList();
+
+        if (db.HolidayAccountEntries.Any(e => accountIds.Contains(e.HolidayAccountId)))
+        {
+            throw new ValidationException("Cannot delete an employee with holiday account history");
+        }
+        
+        using var transaction = db.BeginTransaction();
+
+        db.HolidayAccounts
+            .Where(a => a.UserId == id)
+            .Delete();
+        
+        db.WorkingSchedules
+            .Where(s => s.UserId == id)
+            .Delete();
 
         db.Delete(user);
+        
+        transaction.Commit();
     }
 
     private static string ValidateEmail(string email)
