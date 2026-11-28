@@ -4,8 +4,7 @@ namespace Infra;
 
 public class WorkingSchedule
 {
-    [PrimaryKey]
-    public string WorkingScheduleId { get; set; }
+    [PrimaryKey] public string WorkingScheduleId { get; set; }
     public string UserId { get; set; }
     public DateOnly ValidFrom { get; set; }
     public DateOnly? ValidUntil { get; set; }
@@ -25,5 +24,4 @@ public class WorkingSchedule
     
     public TimeOnly? FridayFrom { get; set; }
     public TimeOnly? FridayTo { get; set; }
-    
 }

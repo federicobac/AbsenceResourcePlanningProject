@@ -9,7 +9,7 @@ public class Seeder(
     MyDatabaseConnection db,
     IPasswordHasher passwordHasher,
     IConfiguration configuration,
-    HolidayAccountService  holidayAccountService)
+    HolidayAccountService holidayAccountService)
 {
     public void Seed()
     {
@@ -22,14 +22,15 @@ public class Seeder(
         db.CreateTable<HolidayAccount>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<HolidayAccountEntry>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<HolidayRequest>(tableOptions: TableOptions.CreateIfNotExists);
-
+        
+        // Seed Global Rule Sets
         if (!db.GlobalRuleSets.Any())
         {
             db.Insert(new GlobalRuleSet
             {
                 GlobalRuleSetId = Guid.NewGuid().ToString(),
 
-                Name = "Default Holiday Rules",
+                Name = "Global Rule Set Default",
 
                 ValidFrom = new DateOnly(2026, 1, 1),
                 ValidUntil = null,
@@ -83,8 +84,8 @@ public class Seeder(
             });
         }
 
-        if (!db.RulePresets.Any(p =>
-                p.RulePresetCode == RulePreset.Minimum))
+        // Seed the two Rule Presets / Profiles
+        if (!db.RulePresets.Any(p => p.RulePresetCode == RulePreset.Minimum))
         {
             db.Insert(new RulePreset
             {
@@ -93,29 +94,28 @@ public class Seeder(
             });
         }
 
-        if (!db.RulePresets.Any(p =>
-                p.RulePresetCode == RulePreset.KlSixthWeek))
+        if (!db.RulePresets.Any(p => p.RulePresetCode == RulePreset.KlSixthWeek))
         {
             db.Insert(new RulePreset
             {
                 RulePresetCode = RulePreset.KlSixthWeek,
                 Name = "Ferieloven + 6. ferieuge (KL 05.11 model)"
-
             });
         }
-        
+
+        // Seed Rule Preset Period = KL SIXTH WEEK
         if (!db.RulePresetPeriods.Any())
         {
             db.Insert(new RulePresetPeriod
-                {
-                    RulePresetPeriodId = Guid.NewGuid().ToString(),
-                    RulePresetCode = RulePreset.KlSixthWeek,
-                    ValidFrom = new DateOnly(2026, 1, 1),
-                    ValidUntil = null
-                });
+            {
+                RulePresetPeriodId = Guid.NewGuid().ToString(),
+                RulePresetCode = RulePreset.KlSixthWeek,
+                ValidFrom = new DateOnly(2026, 1, 1),
+                ValidUntil = null
+            });
         }
 
-        /* below User-s seeding section*/
+        // Seed Users (+ working schedule for employee)
         var adminPassword = configuration["SeedAdmin:Password"];
         var adminEmail = configuration["SeedAdmin:Email"];
 
@@ -154,7 +154,7 @@ public class Seeder(
         
         var employeePassword = configuration["SeedEmployee:Password"];
         var employeeEmail = configuration["SeedEmployee:Email"];
-        
+
         if (!string.IsNullOrEmpty(employeePassword) &&
             !string.IsNullOrEmpty(employeeEmail) &&
             !db.Users.Any(u => u.Role == UserRoles.Employee))
@@ -168,37 +168,40 @@ public class Seeder(
                     passwordHasher.HashAndSaltPassword(employeePassword),
                 Role = UserRoles.Employee
             };
+
             using var transaction = db.BeginTransaction();
+            
             db.Insert(employee);
+
             db.Insert(new WorkingSchedule
             {
                 WorkingScheduleId = Guid.NewGuid().ToString(),
                 UserId = employee.UserId,
-
+                
                 ValidFrom = new DateOnly(2026, 1, 1),
                 ValidUntil = null,
                 
                 EmploymentType = "FullTime",
-
+                
                 MondayFrom = new TimeOnly(8, 0),
                 MondayTo = new TimeOnly(15, 30),
-
+                
                 TuesdayFrom = new TimeOnly(8, 0),
                 TuesdayTo = new TimeOnly(15, 30),
-
+                
                 WednesdayFrom = new TimeOnly(8, 0),
                 WednesdayTo = new TimeOnly(15, 30),
-
+                
                 ThursdayFrom = new TimeOnly(8, 0),
                 ThursdayTo = new TimeOnly(15, 30),
-
+                
                 FridayFrom = new TimeOnly(8, 0),
-                FridayTo = new TimeOnly(15, 0)
+                FridayTo = new TimeOnly(15, 00),
             });
             
             holidayAccountService.EnsureAccountsForDate(
                 employee.UserId,
-                new  DateOnly(2026, 1, 1));
+                new DateOnly(2026,1,1));
             
             transaction.Commit();
         }

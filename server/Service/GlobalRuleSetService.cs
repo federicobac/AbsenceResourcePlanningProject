@@ -7,62 +7,62 @@ namespace Service;
 
 public class GlobalRuleSetService(MyDatabaseConnection db)
 {
+    // Returns the current calendar date (DateOnly) in the Danish time zone
     private static DateOnly Today()
     {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById(
-            "Europe/Copenhagen");
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(
-            DateTime.UtcNow, timezone);
-         
+        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
+
+        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
+        
         return DateOnly.FromDateTime(danishTime);
     }
 
+    // Validate whether a rule set can be modified
     private static void EnsureScheduled(GlobalRuleSet ruleSet)
     {
         if (ruleSet.ValidFrom <= Today())
-            throw new ValidationException("This rule set is already active or historical" +
-                                          "and cannot be modified or deleted");
+            throw new ValidationException(
+                "This rule set is already active or historical " +
+                "and cannot be modified or deleted");
     }
 
-    public static void ValidateMonthDay(
+    // Validate configuration values set by Admin (f.e. avoid 31st September)
+    private static void ValidateMonthDay(
         int month,
         int day,
         string parameter)
     {
-        if (month < 1 || month > 12 || day < 1 || day > DateTime.DaysInMonth(2025, month))
+        if (month < 1 || month > 12 || 
+            day < 1 || day > DateTime.DaysInMonth(2025, month))
         {
-            throw new ValidationException(
-                $"Invalid date for {parameter}");
+            throw new ValidationException($"Invalid date for {parameter}");
         }
     }
-
+    
+    // Validate the GlobalRuleSet
     private static void ValidateRuleSet(GlobalRuleSet ruleSet)
     {
         if (string.IsNullOrWhiteSpace(ruleSet.Name))
             throw new ValidationException("Name is required");
         
         if (ruleSet.FullTimeWeeklyHours <= 0)
-            throw new ValidationException(" Full-Time Weekly Hours must be greater than zero");
+            throw new ValidationException("Full time weekly hours must be greater than zero");
         
         if (ruleSet.StatutoryAnnualDays <= 0)
-            throw new ValidationException(" Statutory annual days must be greater than zero");
+            throw new ValidationException("Statutory annual days must be greater than zero");
         
-        if (ruleSet.MainHolidayDays <=0 ||
-            ruleSet.MainHolidayDays > ruleSet.StatutoryAnnualDays)
+        if (ruleSet.MainHolidayDays <= 0 ||
+            ruleSet.MainHolidayDays > ruleSet.StatutoryAnnualDays) 
             throw new ValidationException("Invalid number of main holiday days");
         
         if (ruleSet.SixthWeekAnnualHours <= 0)
-        {
-            throw new ValidationException(
-                "Sixth-week annual hours must be greater than zero");
-        }
+            throw new ValidationException("Sixth-week annal hours must be greater than zero");
         
         if (ruleSet.MaxStatutoryDebtDays < 0)
             throw new ValidationException("Maximum statutory debt cannot be negative");
         
-        if (ruleSet.MainHolidayNoticeMonths < 0 ||
-            ruleSet.OtherHolidayNoticeMonths < 0)
-            throw new ValidationException(" Notice periods cannot be negative");
+        if (ruleSet.MainHolidayNoticeMonths < 0 || ruleSet.OtherHolidayNoticeMonths < 0)
+            throw new ValidationException("Notice periods cannot be negative");
         
         ValidateMonthDay(
             ruleSet.StatutoryEarningStartMonth,
@@ -110,8 +110,8 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
             "Sixth-week transfer deadline");
         
         var mainHolidayStart = new DateOnly(
-            2025,
-            ruleSet.MainHolidayStartMonth,
+            2025, 
+            ruleSet.MainHolidayStartMonth, 
             ruleSet.MainHolidayStartDay);
         
         var mainHolidayEnd = new DateOnly(
@@ -120,9 +120,11 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
             ruleSet.MainHolidayEndDay);
         
         if (mainHolidayEnd < mainHolidayStart)
-            throw new ValidationException("Main holiday end cannot be before its start");
+            throw new ValidationException(
+                "Main holiday end cannot be before its start");
     }
 
+    // Retrieves configuration history
     public List<GlobalRuleSetDto> GetRuleSets()
     {
         return db.GlobalRuleSets
@@ -132,24 +134,23 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
             .ToList();
     }
 
+    // Retrieve the applicable rule set for calculating holidays
     public GlobalRuleSetDto GetApplicableRulesSet(DateOnly date)
     {
         var ruleSet = db.GlobalRuleSets
             .Where(r =>
                 r.ValidFrom <= date &&
-                (!r.ValidUntil.HasValue ||
-                 r.ValidUntil.Value >= date))
+                (!r.ValidUntil.HasValue || r.ValidUntil.Value >= date))
             .OrderByDescending(r => r.ValidFrom)
             .FirstOrDefault();
-        
+
         if (ruleSet is null)
-            throw new ValidationException("No global rule set found for the specified date");
+            throw new ValidationException("No global rule set for the specified date");
         
         return new GlobalRuleSetDto(ruleSet);
     }
     
-    private static GlobalRuleSet CreateEntity(
-        CreateGlobalRuleSetRequestDto dto)
+    private static GlobalRuleSet CreateEntity(CreateGlobalRuleSetRequestDto dto)
     {
         return new GlobalRuleSet
         {
@@ -176,7 +177,7 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
 
             MainHolidayNoticeMonths = dto.MainHolidayNoticeMonths,
             OtherHolidayNoticeMonths = dto.OtherHolidayNoticeMonths,
-            
+
             SixthWeekAnnualHours = dto.SixthWeekAnnualHours,
 
             SixthWeekEarningStartMonth = dto.SixthWeekEarningStartMonth,
@@ -190,44 +191,36 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
 
             MaxStatutoryDebtDays = dto.MaxStatutoryDebtDays,
 
-            FifthWeekTransferDeadlineMonth =
-                dto.FifthWeekTransferDeadlineMonth,
-            FifthWeekTransferDeadlineDay =
-                dto.FifthWeekTransferDeadlineDay,
+            FifthWeekTransferDeadlineMonth = dto.FifthWeekTransferDeadlineMonth,
+            FifthWeekTransferDeadlineDay = dto.FifthWeekTransferDeadlineDay,
 
-            SixthWeekTransferDeadlineMonth =
-                dto.SixthWeekTransferDeadlineMonth,
-            SixthWeekTransferDeadlineDay =
-                dto.SixthWeekTransferDeadlineDay
+            SixthWeekTransferDeadlineMonth = dto.SixthWeekTransferDeadlineMonth,
+            SixthWeekTransferDeadlineDay = dto.SixthWeekTransferDeadlineDay
         };
     }
 
-    public GlobalRuleSetDto CreateRuleSet(
-        CreateGlobalRuleSetRequestDto dto)
+    public GlobalRuleSetDto CreateRuleSet(CreateGlobalRuleSetRequestDto dto)
     {
         if (dto.ValidFrom < Today())
-            throw new ValidationException(
-                "A new rule set cannot start in the past");
+            throw new ValidationException("A new rule set cannot start in the past");
 
         var ruleSets = db.GlobalRuleSets
             .OrderBy(r => r.ValidFrom)
             .ToList();
-        
+
+        // Only one scheduled configuration is allowed.
         if (ruleSets.Any(r => r.ValidFrom > Today()))
             throw new ValidationException(
-                "A future rule set is already scheduled. " +
+                "A future rule set is already scheduled. " + 
                 "Update or delete it before creating another.");
 
         if (ruleSets.Any(r => r.ValidFrom == dto.ValidFrom))
-            throw new ValidationException(
-                "A rule set already starts on this date");
+            throw new ValidationException("A rule set already starts on this date");
 
         var previous = ruleSets.LastOrDefault();
 
-        if (previous != null &&
-            dto.ValidFrom <= previous.ValidFrom)
-            throw new ValidationException(
-                "New rule set must start after the previous rule set");
+        if (previous != null && dto.ValidFrom <= previous.ValidFrom)
+            throw new ValidationException("New rule set must start after the previous rule set");
 
         var ruleSet = CreateEntity(dto);
 
@@ -270,7 +263,7 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
 
         ruleSet.MainHolidayNoticeMonths = dto.MainHolidayNoticeMonths;
         ruleSet.OtherHolidayNoticeMonths = dto.OtherHolidayNoticeMonths;
-        
+
         ruleSet.SixthWeekAnnualHours = dto.SixthWeekAnnualHours;
 
         ruleSet.SixthWeekEarningStartMonth = dto.SixthWeekEarningStartMonth;
@@ -284,33 +277,30 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
 
         ruleSet.MaxStatutoryDebtDays = dto.MaxStatutoryDebtDays;
 
-        ruleSet.FifthWeekTransferDeadlineMonth =
-            dto.FifthWeekTransferDeadlineMonth;
-        ruleSet.FifthWeekTransferDeadlineDay =
-            dto.FifthWeekTransferDeadlineDay;
+        ruleSet.FifthWeekTransferDeadlineMonth = dto.FifthWeekTransferDeadlineMonth;
+        ruleSet.FifthWeekTransferDeadlineDay = dto.FifthWeekTransferDeadlineDay;
 
-        ruleSet.SixthWeekTransferDeadlineMonth =
-            dto.SixthWeekTransferDeadlineMonth;
-        ruleSet.SixthWeekTransferDeadlineDay =
-            dto.SixthWeekTransferDeadlineDay;
+        ruleSet.SixthWeekTransferDeadlineMonth = dto.SixthWeekTransferDeadlineMonth;
+        ruleSet.SixthWeekTransferDeadlineDay = dto.SixthWeekTransferDeadlineDay;
     }
 
-    public GlobalRuleSetDto UpdateRuleSet(string id, UpdateGlobalRuleSetRequestDto dto)
-
+    public GlobalRuleSetDto UpdateRuleSet(
+        string id,
+        UpdateGlobalRuleSetRequestDto dto)
     {
         var ruleSet = db.GlobalRuleSets
             .FirstOrDefault(r => r.GlobalRuleSetId == id);
-        
+
         if (ruleSet is null)
             throw new ValidationException("Rule set not found");
         
         EnsureScheduled(ruleSet);
-        ApplyUpdates(ruleSet,dto);
+        ApplyUpdates(ruleSet, dto);
         ValidateRuleSet(ruleSet);
+
         db.Update(ruleSet);
         
         return new GlobalRuleSetDto(ruleSet);
-
     }
 
     public void DeleteRuleSet(string id)
@@ -319,7 +309,8 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
             .OrderBy(r => r.ValidFrom)
             .ToList();
         
-        var index = ruleSets.FindIndex(r => r.GlobalRuleSetId == id);
+        var index = ruleSets.FindIndex(
+            r => r.GlobalRuleSetId == id);
         
         if (index == -1)
             throw new ValidationException("Rule set not found");
@@ -333,20 +324,20 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
         
         var previous = ruleSets[index - 1];
         
-        GlobalRuleSet? next =
-            index < ruleSets.Count -1
-            ? ruleSets[index + 1]
-            : null;
-        
+        GlobalRuleSet? next = 
+            index < ruleSets.Count - 1 
+                ? ruleSets[index + 1] 
+                : null;
+
         using var transaction = db.BeginTransaction();
         
-        previous.ValidUntil = next is null ? null : next.ValidFrom.AddDays(-1);
+        previous.ValidUntil = next is null
+            ? null
+            : next.ValidFrom.AddDays(-1);
+
         db.Update(previous);
         db.Delete(ruleSet);
+
         transaction.Commit();
     }
-    
-    
-    
-    
 }

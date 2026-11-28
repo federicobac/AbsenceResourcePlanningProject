@@ -10,31 +10,31 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = UserRoles.Employee)]
-public class HolidayRequestController( 
+public class HolidayRequestController(
     HolidayRequestService service,
     HolidayBalanceProjectionService projectionService) : ControllerBase
 {
     [HttpPost("preview")]
-    public ActionResult<HolidayDeductionPreviewDto> PreviewRequest(
-        CreateHolidayRequestRequestDto dto)
+    public ActionResult<HolidayDeductionPreviewDto> PreviewRequest(CreateHolidayRequestRequestDto dto)
     {
-        var userId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (userId is null)
             return Unauthorized();
-
+        
         return Ok(service.PreviewRequest(userId, dto));
     }
 
     [HttpGet("balance-preview/{accountType}/{date}")]
-    public ActionResult<ProjectedHolidayBalanceDto> GetProjectedBalance(string accountType, DateOnly date)
+    public ActionResult<ProjectedHolidayBalanceDto> GetProjectedBalance(
+        string accountType,
+        DateOnly date)
     {
-        var userId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
         if (userId is null)
             return Unauthorized();
-        
+
         return Ok(projectionService.GetProjectedBalance(
             userId,
             accountType,
@@ -44,12 +44,11 @@ public class HolidayRequestController(
     [HttpPost("funding-preview")]
     public ActionResult<HolidayFundingPreviewDto> PreviewFunding(CreateHolidayRequestRequestDto dto)
     {
-        var userId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (userId is null)
             return Unauthorized();
-
+        
         return Ok(service.PreviewFunding(userId, dto));
     }
 
@@ -60,12 +59,12 @@ public class HolidayRequestController(
 
         if (userId is null)
             return Unauthorized();
-
+        
         return Ok(service.CreateRequest(userId, dto));
     }
-
+    
     [HttpGet("me")]
-    public ActionResult<List<HolidayRequestDto>> GetMyRequest()
+    public ActionResult<List<HolidayRequestDto>> GetMyRequests()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 

@@ -3,8 +3,7 @@ using Infra;
 
 namespace Service.RequestDtos;
 
-[Facet(
-    sourceType: typeof(HolidayRequest),
+[Facet(sourceType: typeof(HolidayRequest),
     exclude:
     [
         nameof(HolidayRequest.HolidayRequestId),

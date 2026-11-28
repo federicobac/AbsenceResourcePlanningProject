@@ -9,8 +9,7 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(Roles = UserRoles.Admin)]
-public class RulePresetController(
-    RulePresetService service) : ControllerBase
+public class RulePresetController(RulePresetService service) : ControllerBase
 {
     [HttpGet]
     public List<RulePresetDto> GetPresets()
@@ -31,8 +30,7 @@ public class RulePresetController(
     }
 
     [HttpPost("periods")]
-    public RulePresetPeriodDto CreatePresetPeriod(
-        CreateRulePresetPeriodRequestDto dto)
+    public RulePresetPeriodDto CreatePresetPeriod(CreateRulePresetPeriodRequestDto dto)
     {
         return service.CreatePresetPeriod(dto);
     }
@@ -49,7 +47,7 @@ public class RulePresetController(
     public IActionResult DeletePresetPeriod(string id)
     {
         service.DeletePresetPeriod(id);
-
+        
         return NoContent();
     }
 }

@@ -3,11 +3,10 @@ using Infra;
 
 namespace Service.RequestDtos;
 
-[Facet(
-    sourceType: typeof(GlobalRuleSet),
+[Facet(sourceType: typeof(GlobalRuleSet),
     exclude:
     [
-    nameof(GlobalRuleSet.GlobalRuleSetId),
-    nameof(GlobalRuleSet.ValidUntil)
+        nameof(GlobalRuleSet.GlobalRuleSetId),
+        nameof(GlobalRuleSet.ValidUntil)
     ])]
 public partial class CreateGlobalRuleSetRequestDto;

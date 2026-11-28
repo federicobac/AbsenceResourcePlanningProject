@@ -3,7 +3,7 @@ using Infra;
 
 namespace Service.RequestDtos;
 
-[Facet(sourceType:typeof(RulePresetPeriod),
+[Facet(sourceType: typeof(RulePresetPeriod),
     exclude:
     [
         nameof(RulePresetPeriod.RulePresetPeriodId),

@@ -13,13 +13,15 @@ namespace API.Controllers;
 public class AccountantHolidayRequestController(HolidayRequestService service) : ControllerBase
 {
     [HttpGet("pending")]
-    public ActionResult<List<HolidayRequestDto>> GetPendingRequest()
+    public ActionResult<List<HolidayRequestDto>> GetPendingRequests()
     {
         return Ok(service.GetPendingRequests());
     }
 
     [HttpPost("{requestId}/reject")]
-    public ActionResult<HolidayRequestDto> RejectRequest(string requestId, RejectHolidayRequestRequestDto dto)
+    public ActionResult<HolidayRequestDto> RejectRequest(
+        string requestId,
+        RejectHolidayRequestRequestDto dto)
     {
         var accountantId = User.FindFirstValue(
             ClaimTypes.NameIdentifier);
@@ -32,11 +34,14 @@ public class AccountantHolidayRequestController(HolidayRequestService service) :
             accountantId,
             dto));
     }
-
+    
     [HttpPost("{requestId}/approve")]
-    public ActionResult<HolidayRequestDto> ApproveRequest(string requestId, ApproveHolidayRequestRequestDto dto)
+    public ActionResult<HolidayRequestDto> ApproveRequest(
+        string requestId,
+        ApproveHolidayRequestRequestDto dto)
     {
-        var accountantId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var accountantId = User.FindFirstValue(
+            ClaimTypes.NameIdentifier);
 
         if (accountantId is null)
             return Unauthorized();

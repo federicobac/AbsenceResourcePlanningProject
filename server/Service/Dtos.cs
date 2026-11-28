@@ -17,18 +17,20 @@ public partial class GlobalRuleSetDto;
 
 [Facet(sourceType:typeof(RulePreset))]
 public partial class RulePresetDto;
+
 [Facet(sourceType:typeof(RulePresetPeriod))]
 public partial class RulePresetPeriodDto;
 
-[Facet(sourceType: typeof(HolidayAccount))]
+[Facet(sourceType:typeof(HolidayAccount))]
 public partial class HolidayAccountDto;
 
-[Facet(sourceType: typeof(HolidayAccountEntry))]
+[Facet(sourceType:typeof(HolidayAccountEntry))]
 public partial class HolidayAccountEntryDto;
 
 public record HolidayDeductionDayDto(
-    DateOnly Date,
-    decimal Hours);
+    DateOnly Date, 
+    decimal Hours
+);
 
 public record HolidayDeductionPreviewDto(
     string UserId,
@@ -36,7 +38,8 @@ public record HolidayDeductionPreviewDto(
     DateOnly EndDate,
     int WorkingDays,
     decimal TotalHours,
-    List<HolidayDeductionDayDto> Days);
+    List<HolidayDeductionDayDto> Days
+);
 
 [Facet(sourceType:typeof(HolidayRequest))]
 public partial class HolidayRequestDto;
@@ -56,17 +59,19 @@ public record ProjectedHolidayBalanceDto(
     string AccountType,
     DateOnly AsOfDate,
     decimal TotalHours,
-    List<ProjectedHolidayAccountDto> Accounts);
+    List<ProjectedHolidayAccountDto> Accounts
+);
 
 public record HolidayDebtRecoveryDto(
     DateOnly RecoveryDeadline,
-    decimal ProjectedBalanceHours);
+    decimal ProjectedBalanceHours
+);
 
 public record HolidayFundingPreviewDto(
-    HolidayDeductionPreviewDto Deduction,
+    HolidayDeductionPreviewDto Deduction, 
     decimal BalanceAfterRequestHours,
     bool RequiresDebt,
     decimal PeakDebtHours,
     decimal DebtLimitHours,
-    List<HolidayDebtRecoveryDto> Recoveries);
-
+    List<HolidayDebtRecoveryDto> Recoveries
+);

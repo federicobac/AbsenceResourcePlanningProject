@@ -1,11 +1,10 @@
-﻿using LinqToDB.Mapping;
+using LinqToDB.Mapping;
 
 namespace Infra;
 
 public class HolidayAccountEntry
 {
-    [PrimaryKey]
-    public string HolidayAccountEntryId { get; set; }
+    [PrimaryKey] public string HolidayAccountEntryId { get; set; }
     public string HolidayAccountId { get; set; }
     public DateOnly EffectiveDate { get; set; }
     public string EntryType { get; set; }

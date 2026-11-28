@@ -13,7 +13,7 @@ namespace API.Controllers;
 public class HolidayAccountController(
     HolidayAccountService service,
     HolidayDeductionService deductionService,
-    HolidayAccrualService accrualService) :ControllerBase
+    HolidayAccrualService accrualService) : ControllerBase
 {
     [HttpGet("me")]
     public ActionResult<List<HolidayAccountDto>> GetMyAccounts()

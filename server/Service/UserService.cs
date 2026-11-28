@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.Net.Mail;
-using System.Transactions;
 using Infra;
 using LinqToDB;
 using Service.RequestDtos;
@@ -69,12 +68,12 @@ public class UserService(
 
         if (db.Users.Any(u => u.Username == dto.Username))
             throw new ValidationException("Username already exists");
+
+        string passwordHash = passwordHasher.HashAndSaltPassword(dto.Password);
         
         if (dto.WorkingSchedule is null)
             throw new ValidationException("WorkingSchedule is required");
-
-        string passwordHash = passwordHasher.HashAndSaltPassword(dto.Password);
-
+        
         var user = new User()
         {
             UserId = Guid.NewGuid().ToString(),
@@ -83,9 +82,11 @@ public class UserService(
             PasswordHash = passwordHash,
             Role = UserRoles.Employee
         };
-        using var transaction = db.BeginTransaction();
-        db.Insert(user);
         
+        using var transaction = db.BeginTransaction();
+        
+        db.Insert(user);
+
         workingScheduleService.CreateSchedule(
             user.UserId,
             dto.WorkingSchedule);
@@ -93,7 +94,7 @@ public class UserService(
         holidayAccountService.EnsureAccountsForDate(
             user.UserId,
             dto.WorkingSchedule.ValidFrom);
-
+        
         transaction.Commit();
         
         return new UserDto(user);
@@ -144,27 +145,26 @@ public class UserService(
 
         if (user is null)
             throw new ValidationException("User not found");
-                
-        var accountIds =db.HolidayAccounts
+        
+        var accountIds = db.HolidayAccounts
             .Where(a => a.UserId == id)
-            .Select(a=>a.HolidayAccountId)
+            .Select(a => a.HolidayAccountId)
             .ToList();
 
         if (db.HolidayAccountEntries.Any(e => accountIds.Contains(e.HolidayAccountId)))
         {
             throw new ValidationException("Cannot delete an employee with holiday account history");
         }
-
-        using var transaction = db.BeginTransaction();
         
+        using var transaction = db.BeginTransaction();
+
         db.HolidayAccounts
-            .Where(a=> a.UserId == id)
+            .Where(a => a.UserId == id)
             .Delete();
         
         db.WorkingSchedules
             .Where(s => s.UserId == id)
             .Delete();
-
 
         db.Delete(user);
         

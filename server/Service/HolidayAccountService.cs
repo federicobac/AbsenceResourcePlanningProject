@@ -5,14 +5,14 @@ using Service.Security;
 
 namespace Service;
 
-public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService globalRuleSetService, RulePresetService rulePresetService)
+public class HolidayAccountService(
+    MyDatabaseConnection db,
+    GlobalRuleSetService globalRuleSetService,
+    RulePresetService rulePresetService)
 {
     private static DateOnly GetPeriodStart(DateOnly date, int startMonth, int startDay)
     {
-        var start = new DateOnly(
-            date.Year,
-            startMonth,
-            startDay);
+        var start = new DateOnly(date.Year, startMonth, startDay);
 
         if (start > date)
             start = start.AddYears(-1);
@@ -20,16 +20,13 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
         return start;
     }
 
-    private static DateOnly GetNextDate(DateOnly date, int month, int day)
+    public static DateOnly GetNextDate(DateOnly date, int month, int day)
     {
-        var result = new DateOnly(
-            date.Year,
-            month,
-            day);
+        var result = new DateOnly(date.Year, month, day);
 
         if (result < date)
             result = result.AddYears(1);
-        
+
         return result;
     }
 
@@ -41,13 +38,12 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
         DateOnly usageStart,
         DateOnly usageEnd)
     {
-        bool exists = db.HolidayAccounts.Any(
-            a=> a.UserId == userId &&
-                a.AccountType == accountType &&
-                a.EarningPeriodStart == earningStart);
-        
+        bool exists = db.HolidayAccounts.Any(a =>
+            a.UserId == userId &&
+            a.AccountType == accountType &&
+            a.EarningPeriodStart == earningStart);
+
         if (exists)
-            
             return;
 
         db.Insert(new HolidayAccount
@@ -67,18 +63,21 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
 
     public void EnsureAccountsForDate(string userId, DateOnly date)
     {
-        var user = db.Users .FirstOrDefault(u=> u.UserId == userId);
-        
+        var user = db.Users
+            .FirstOrDefault(u => u.UserId == userId);
+
         if (user is null)
             throw new ValidationException("User not found");
 
         if (user.Role != UserRoles.Employee)
-            throw new ValidationException("Holiday accounts can only be created for employees");
+            throw new ValidationException("Holiday accounts can be created for employees");
 
-        var rules = globalRuleSetService.GetApplicableRulesSet(date);
+        var rules = globalRuleSetService
+            .GetApplicableRulesSet(date);
 
-        var preset = rulePresetService.GetApplicablePreset(date);
-        
+        var preset = rulePresetService
+            .GetApplicablePreset(date);
+
         var statutoryStart = GetPeriodStart(
             date,
             rules.StatutoryEarningStartMonth,
@@ -87,12 +86,12 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
         var statutoryEnd = statutoryStart
             .AddYears(1)
             .AddDays(-1);
-        
+
         var statutoryUsageEnd = GetNextDate(
             statutoryEnd,
             rules.StatutoryUsageEndMonth,
             rules.StatutoryUsageEndDay);
-        
+
         EnsureAccount(
             userId,
             HolidayAccount.Statutory,
@@ -107,21 +106,21 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
                 date,
                 rules.SixthWeekEarningStartMonth,
                 rules.SixthWeekEarningStartDay);
-            
+
             var sixthWeekEnd = sixthWeekStart
                 .AddYears(1)
                 .AddDays(-1);
-            
+
             var sixthWeekUsageStart = GetNextDate(
                 sixthWeekEnd.AddDays(1),
                 rules.SixthWeekUsageStartMonth,
                 rules.SixthWeekUsageStartDay);
-            
+
             var sixthWeekUsageEnd = GetNextDate(
                 sixthWeekUsageStart,
                 rules.SixthWeekUsageEndMonth,
                 rules.SixthWeekUsageEndDay);
-            
+
             EnsureAccount(
                 userId,
                 HolidayAccount.SixthWeek,
@@ -136,7 +135,7 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
     {
         if (!db.Users.Any(u => u.UserId == userId))
             throw new ValidationException("User not found");
-
+        
         return db.HolidayAccounts
             .Where(a => a.UserId == userId)
             .OrderByDescending(a => a.EarningPeriodStart)
@@ -145,13 +144,10 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
             .ToList();
     }
 
-
     public decimal GetBalance(string accountId)
     {
         if (!db.HolidayAccounts.Any(a => a.HolidayAccountId == accountId))
-        {
-            throw new ValidationException("Holiday account not found");
-        }
+        { throw new ValidationException("Holiday account not found"); }
 
         return db.HolidayAccountEntries
             .Where(e => e.HolidayAccountId == accountId)
@@ -165,18 +161,11 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
         string accountType,
         DateOnly date)
     {
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-        {
-            throw new ValidationException("Employee not found");
-        }
+        if (!db.Users.Any(u => u.UserId == userId && u.Role == UserRoles.Employee))
+        { throw new ValidationException("Employee not found"); }
 
-        if (accountType is not (
-            HolidayAccount.Statutory or HolidayAccount.SixthWeek))
-        {
-            throw new ValidationException("Invalid holiday account type");
-        }
+        if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
+        { throw new ValidationException("Invalid holiday account type"); }
 
         var accountIds = db.HolidayAccounts
             .Where(a =>
@@ -188,20 +177,18 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
             .ToList();
 
         if (accountIds.Count == 0)
-
             return 0m;
-        
+
         return db.HolidayAccountEntries
             .Where(e =>
-                accountIds.Contains(e.HolidayAccountId)&&
+                accountIds.Contains(e.HolidayAccountId) &&
                 e.EffectiveDate <= date)
-            .Select(e=>e.Hours)
+            .Select(e => e.Hours)
             .ToList()
             .Sum();
     }
 
     public List<HolidayAccount> GetProjectionAccounts(string userId, DateOnly targetDate)
-
     {
         if (!db.Users.Any(u =>
                 u.UserId == userId &&
@@ -211,15 +198,16 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
         var accounts = db.HolidayAccounts
             .Where(a => a.UserId == userId)
             .ToList();
-
+        
+        // Earliest date for which both configuration systems exist
         var firstRules = db.GlobalRuleSets
             .OrderBy(r => r.ValidFrom)
             .FirstOrDefault();
-        
+
         var firstPreset = db.RulePresetPeriods
             .OrderBy(p => p.ValidFrom)
             .FirstOrDefault();
-        
+
         if (firstRules is null || firstPreset is null)
             throw new ValidationException("Holiday configuration is missing");
 
@@ -230,27 +218,28 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
 
         if (targetDate < earliestDate)
             return [];
-
+        
+        // Sample relevant earning years and configuration transitions
         var dates = new HashSet<DateOnly>
         {
             targetDate,
             earliestDate
         };
-
-        for (int i = 1; i <= 3 && targetDate.Year > i; i++)
+        
+        for (int i = 1; i <= 3 && targetDate.Year > i; i++) 
             dates.Add(targetDate.AddYears(-i));
-
+        
         foreach (var rules in db.GlobalRuleSets
                      .Where(r => r.ValidFrom <= targetDate)
                      .ToList())
-        {
+        { 
             dates.Add(rules.ValidFrom);
         }
-
+        
         foreach (var period in db.RulePresetPeriods
                      .Where(p => p.ValidFrom <= targetDate)
                      .ToList())
-        {
+        { 
             dates.Add(period.ValidFrom);
         }
 
@@ -264,6 +253,7 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
             var preset = rulePresetService
                 .GetApplicablePreset(date);
             
+            // Statutory
             var statutoryStart = GetPeriodStart(
                 date,
                 rules.StatutoryEarningStartMonth,
@@ -272,8 +262,8 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
             var statutoryEnd = statutoryStart
                 .AddYears(1)
                 .AddDays(-1);
-            
-            var statutoryUsageEnd =GetNextDate(
+
+            var statutoryUsageEnd = GetNextDate(
                 statutoryEnd,
                 rules.StatutoryUsageEndMonth,
                 rules.StatutoryUsageEndDay);
@@ -284,18 +274,19 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
                 statutoryEnd,
                 statutoryStart,
                 statutoryUsageEnd);
-
+            
+            // Sixth week
             if (preset.RulePresetCode == RulePreset.KlSixthWeek)
             {
                 var sixthStart = GetPeriodStart(
                     date,
                     rules.SixthWeekEarningStartMonth,
                     rules.SixthWeekEarningStartDay);
-                
+
                 var sixthEnd = sixthStart
                     .AddYears(1)
                     .AddDays(-1);
-                
+
                 var usageStart = GetNextDate(
                     sixthEnd.AddDays(1),
                     rules.SixthWeekUsageStartMonth,
@@ -320,7 +311,8 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
                 a.UsagePeriodStart <= targetDate &&
                 a.UsagePeriodEnd >= targetDate)
             .ToList();
-
+        
+        // Add an in-memory account only if the earning period is not already represented
         void AddCandidate(
             string accountType,
             DateOnly earningStart,
@@ -328,7 +320,7 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
             DateOnly usageStart,
             DateOnly usageEnd)
         {
-            if (accounts.Any(a=>
+            if (accounts.Any(a =>
                     a.AccountType == accountType &&
                     a.EarningPeriodStart == earningStart))
                 return;
@@ -346,8 +338,5 @@ public class HolidayAccountService(MyDatabaseConnection db, GlobalRuleSetService
                 UsagePeriodEnd = usageEnd
             });
         }
-
-
-
     }
 }
