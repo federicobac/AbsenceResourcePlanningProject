@@ -520,7 +520,7 @@ public class HolidayRequestService(
         
         // Only pending requests can be retrieved
         if (request.Status != HolidayRequest.Pending)
-            throw new ValidationException("Only pending holicay requests can be rejected");
+            throw new ValidationException("Only pending holiday requests can be rejected");
         
         // Record the rejection
         request.Status = HolidayRequest.Rejected;

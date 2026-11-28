@@ -16,6 +16,7 @@ namespace Service.RequestDtos;
         nameof(HolidayRequest.Comment),
         nameof(HolidayRequest.CreatedAtUtc),
         nameof(HolidayRequest.ReviewedByUserId),
-        nameof(HolidayRequest.ReviewedAtUtc)
+        nameof(HolidayRequest.ReviewedAtUtc),
+        nameof(HolidayRequest.DebtAuthorized)
     ])]
 public partial class RejectHolidayRequestRequestDto;

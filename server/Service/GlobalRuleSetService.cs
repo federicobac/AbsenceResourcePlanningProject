@@ -55,7 +55,7 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
             ruleSet.MainHolidayDays > ruleSet.StatutoryAnnualDays) 
             throw new ValidationException("Invalid number of main holiday days");
         
-        if (ruleSet.SixthWeekAnnualHours < 0)
+        if (ruleSet.SixthWeekAnnualHours <= 0)
             throw new ValidationException("Sixth-week annal hours must be greater than zero");
         
         if (ruleSet.MaxStatutoryDebtDays < 0)

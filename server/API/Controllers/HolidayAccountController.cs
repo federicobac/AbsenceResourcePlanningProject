@@ -17,7 +17,7 @@ public class HolidayAccountController(
     HolidayAccrualService accrualService) : ControllerBase
 {
     [HttpGet("me")]
-    public ActionResult<List<HolidayAccount>> GetHolidayAccounts()
+    public ActionResult<List<HolidayAccountDto>> GetHolidayAccounts()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
