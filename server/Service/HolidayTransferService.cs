@@ -11,7 +11,8 @@ public class HolidayTransferService(
     GlobalRuleSetService globalRuleSetService,
     HolidayBalanceProjectionService projectionService,
     HolidayAccrualService accrualService,
-    WorkingScheduleService workingScheduleService)
+    WorkingScheduleService workingScheduleService,
+    HolidayAccountService holidayAccountService)
 {
     private static DateOnly Today()
     {
@@ -33,7 +34,7 @@ public class HolidayTransferService(
             .ToList();
 
         if (schedules.Count == 0)
-            throw new ValidationException("Employee has not working schedule");
+            throw new ValidationException("Employee has no working schedule");
 
         var firstEmploymentDate = schedules[0].ValidFrom;
         var startDate = account.EarningPeriodStart;
@@ -66,12 +67,12 @@ public class HolidayTransferService(
 
             int days = periodEnd.DayNumber - periodStart.DayNumber + 1;
 
-            decimal weeeklyHours =
+            decimal weeklyHours =
                 workingScheduleService.GetWeeklyHoursForDate(
                     account.UserId,
                     periodStart);
             
-            weightedHours += weeeklyHours * days;
+            weightedHours += weeklyHours * days;
             coveredDays += days;
         }
 
@@ -189,7 +190,7 @@ public class HolidayTransferService(
 
             decimal earnedBeyondFourWeeks = Math.Max(0m, earnedHours - protectedHours);
 
-            decimal statutoryMaximun = Math.Min(averageWeeklyHours, earnedBeyondFourWeeks);
+            decimal statutoryMaximum = Math.Min(averageWeeklyHours, earnedBeyondFourWeeks);
 
             decimal alreadyTransferred = db.HolidayTransferRequests
                 .Where(t =>
@@ -199,15 +200,15 @@ public class HolidayTransferService(
                 .ToList()
                 .Sum();
 
-            statutoryMaximun = Math.Max(
+            statutoryMaximum = Math.Max(
                 0m,
-                statutoryMaximun
+                statutoryMaximum
                 - alreadyTransferred
                 - pendingHours);
 
             maximumHours = Math.Min(
                 maximumHours,
-                statutoryMaximun);
+                statutoryMaximum);
         }
 
         var currentRules = globalRuleSetService
@@ -247,7 +248,7 @@ public class HolidayTransferService(
         if(!preview.TransfersAllowed)
             throw new ValidationException("Holiday transfers are currently disabled");
 
-        if (dto.RequestedHours > preview.MaximunTransferableHours)
+        if (dto.RequestedHours > preview.MaximumTransferableHours)
             throw new ValidationException("Requested hours exceed transferable entitlement");
 
         var transfer = new HolidayTransferRequest
@@ -282,6 +283,202 @@ public class HolidayTransferService(
             .ToList()
             .Select(t=> new HolidayTransferRequestDto(t))
             .ToList();
+    }
+
+    public List<HolidayTransferRequestDto> GetPendingTransfers()
+    {
+        return db.HolidayTransferRequests
+            .Where(t => t.Status == HolidayTransferRequest.Pending)
+            .OrderBy(t => t.CreatedAtUtc)
+            .ToList()
+            .Select(t => new HolidayTransferRequestDto(t))
+            .ToList();
+    }
+    
+    private void ValidateAccountant(string accountantId)
+    {
+        if (!db.Users.Any(u =>
+                u.UserId == accountantId &&
+                u.Role == UserRoles.Accountant))
+        {
+            throw new ValidationException("Accountant not found");
+        }
+    }
+
+    public HolidayTransferRequestDto RejectTransfer(
+        string transferId,
+        string accountantId,
+        RejectHolidayTransferRequestDto dto)
+    {
+        using var transaction = db.BeginTransaction();
+        
+        ValidateAccountant(accountantId);
+
+        var transfer = db.HolidayTransferRequests
+            .FirstOrDefault(t =>
+                t.HolidayTransferRequestId == transferId);
+            
+            if (transfer is null)
+                throw new ValidationException("Holiday transfer request not found");
+            
+            if (transfer.Status != HolidayTransferRequest.Pending)
+                throw new ValidationException("Only pending holiday transfer can be rejected");
+
+            transfer.Status = HolidayTransferRequest.Rejected;
+
+            transfer.ReviewedByUserId = accountantId;
+            transfer.ReviewedAtUtc = DateTime.UtcNow;
+            transfer.ReviewComment = dto.ReviewComment?.Trim();
+
+            db.Update(transfer);
+            
+            transaction.Commit();
+
+            return new HolidayTransferRequestDto(transfer);
+    }
+
+    private HolidayAccount GetOrCreateDestinationAccount(HolidayAccount source)
+    {
+        if (source.UsagePeriodEnd == DateOnly.MaxValue)
+            throw new ValidationException("Cannot determine the next holiday period");
+
+        var targetDate = source.UsagePeriodEnd.AddDays(1);
+
+        var candidates = holidayAccountService
+            .GetProjectionAccounts(source.UserId, targetDate)
+            .Where(a =>
+                a.AccountType == source.AccountType &&
+                a.EarningPeriodStart > source.EarningPeriodStart &&
+                a.UsagePeriodEnd > source.UsagePeriodEnd)
+            .OrderBy(a => a.EarningPeriodStart)
+            .ToList();
+
+        var destination = candidates.FirstOrDefault();
+        if (destination is null)
+            throw new ValidationException("No eligible destination holiday account found");
+
+        if (!string.IsNullOrEmpty(destination.HolidayAccountId))
+            return destination;
+
+        destination.HolidayAccountId = Guid.NewGuid().ToString();
+
+        db.Insert(destination);
+
+        return destination;
+    }
+
+    public HolidayTransferRequestDto ApproveTransfer(
+        string transferId,
+        string accountantId,
+        ApproveHolidayTransferRequestDto dto)
+    {
+        using var transaction = db.BeginTransaction();
+        
+        ValidateAccountant(accountantId);
+        
+        if (string.IsNullOrWhiteSpace(dto.WrittenAgreementReference))
+            throw new ValidationException("A written agreement reference is required");
+
+        var transfer = db.HolidayTransferRequests
+            .FirstOrDefault(t =>
+                t.HolidayTransferRequestId == transferId);
+        
+        if (transfer is null)
+            throw new ValidationException("Holiday transfer request not found");
+        
+        if (transfer.Status != HolidayTransferRequest.Pending)
+            throw new ValidationException("Only pending holiday transfer can be approved");
+
+        if (db.HolidayAccountEntries.Any(e =>
+                e.ReferenceId == transferId &&
+                (e.EntryType == "TRANSFER_OUT" ||
+                 e.EntryType == "TRANSFER_IN")))
+        {
+            throw new ValidationException("Holiday transfer ledger entries already exist");
+        }
+
+        var preview = PreviewTransfer(
+            transfer.UserId,
+            transfer.SourceHolidayAccountId,
+            transfer.HolidayTransferRequestId);
+        
+        if (!preview.TransfersAllowed)
+            throw new ValidationException("Holiday transfer are currently disabled");
+
+        if (transfer.RequestedHours <= 0m ||
+            transfer.RequestedHours > preview.MaximumTransferableHours)
+        {
+            throw new ValidationException("Requested hours exceed the transferable entitlement");
+        }
+
+        var source = db.HolidayAccounts
+            .FirstOrDefault(a =>
+                a.HolidayAccountId == transfer.SourceHolidayAccountId &&
+                a.UserId == transfer.UserId);
+        
+        if (source is null)
+            throw new ValidationException("Source holiday account not found");
+
+        if (source.AccountType != transfer.AccountType)
+            throw new ValidationException("Holiday account type has change");
+
+        var destination = GetOrCreateDestinationAccount(source);
+
+        if (destination.HolidayAccountId == source.HolidayAccountId)
+            throw new ValidationException("Source and destination accounts cannot be the same");
+
+        var today = Today();
+
+        var sourceEffectiveDate =
+            today <= source.UsagePeriodEnd
+                ? today
+                : source.UsagePeriodEnd;
+        var destinationEffectiveDate =
+            today > destination.UsagePeriodStart
+                ? today
+                : destination.UsagePeriodStart;
+
+        db.Insert(new HolidayAccountEntry
+        {
+            HolidayAccountEntryId = Guid.NewGuid().ToString(),
+            HolidayAccountId = source.HolidayAccountId,
+            EffectiveDate = sourceEffectiveDate,
+            EntryType = "TRANSFER_OUT",
+            Hours = transfer.RequestedHours,
+            ReferenceId = transfer.HolidayTransferRequestId,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+        
+        db.Insert(new HolidayAccountEntry
+        {
+            HolidayAccountEntryId = Guid.NewGuid().ToString(),
+
+            HolidayAccountId = destination.HolidayAccountId,
+
+            EffectiveDate = destinationEffectiveDate,
+
+            EntryType = "TRANSFER_IN",
+
+            Hours = transfer.RequestedHours,
+
+            ReferenceId = transfer.HolidayTransferRequestId,
+
+            CreatedAtUtc = DateTime.UtcNow
+        });
+
+        transfer.Status = HolidayTransferRequest.Approved;
+
+        transfer.DestinationHolidayAccountId = destination.HolidayAccountId;
+        transfer.WrittenAgreementReference = dto.WrittenAgreementReference.Trim();
+
+        transfer.ReviewedByUserId = accountantId;
+        transfer.ReviewedAtUtc = DateTime.UtcNow;
+        transfer.ReviewComment = dto.ReviewComment?.Trim();
+
+        db.Update(transfer);
+        transaction.Commit();
+
+        return new HolidayTransferRequestDto(transfer);
     }
 }
 

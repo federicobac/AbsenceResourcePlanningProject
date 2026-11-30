@@ -86,5 +86,5 @@ public record HolidayTransferPreviewDto(
     string AccountType,
     DateOnly TransferDeadline,
     decimal ProjectedRemainingHours,
-    decimal MaximunTransferableHours,
+    decimal MaximumTransferableHours,
     bool TransfersAllowed);
