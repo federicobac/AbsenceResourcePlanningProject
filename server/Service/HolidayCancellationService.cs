@@ -106,7 +106,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
                 u.UserId == accountantId &&
                 u.Role == UserRoles.Accountant))
         {
-            throw new ValidationException("Account account not found");
+            throw new ValidationException("Accountant not found");
         }
     }
 

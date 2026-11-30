@@ -11,7 +11,8 @@ public class HolidayTransferService(
     GlobalRuleSetService globalRuleSetService,
     HolidayBalanceProjectionService projectionService,
     HolidayAccrualService accrualService,
-    WorkingScheduleService workingScheduleService)
+    WorkingScheduleService workingScheduleService,
+    HolidayAccountService holidayAccountService)
 {
     private static DateOnly Today()
     {
@@ -297,5 +298,211 @@ public class HolidayTransferService(
             .ToList()
             .Select(t => new HolidayTransferRequestDto(t))
             .ToList();
+    }
+    
+    public List<HolidayTransferRequestDto> GetPendingTransfers()
+    {
+        return db.HolidayTransferRequests
+            .Where(t => t.Status == HolidayTransferRequest.Pending)
+            .OrderBy(t => t.CreatedAtUtc)
+            .ToList()
+            .Select(t => new HolidayTransferRequestDto(t))
+            .ToList();
+    }
+    
+    private void ValidateAccountant(string accountantId)
+    {
+        if (!db.Users.Any(u =>
+                u.UserId == accountantId &&
+                u.Role == UserRoles.Accountant))
+        {
+            throw new ValidationException("Accountant not found");
+        }
+    }
+    
+    public HolidayTransferRequestDto RejectTransfer(
+        string transferId,
+        string accountantId,
+        RejectHolidayTransferRequestDto dto)
+    {
+        using var transaction = db.BeginTransaction();
+        
+        ValidateAccountant(accountantId);
+        
+        var transfer = db.HolidayTransferRequests
+            .FirstOrDefault(t => t.HolidayTransferRequestId == transferId);
+
+        if (transfer is null)
+            throw new ValidationException("Holiday transfer request not found");
+
+        if (transfer.Status != HolidayTransferRequest.Pending)
+            throw new ValidationException("Only pending holiday transfers can be rejected");
+
+        transfer.Status = HolidayCancellationRequest.Rejected;
+
+        transfer.ReviewedByUserId = accountantId;
+        transfer.ReviewedAtUtc = DateTime.UtcNow;
+        transfer.ReviewComment = dto.ReviewComment?.Trim();
+
+        db.Update(transfer);
+        
+        transaction.Commit();
+        
+        return new HolidayTransferRequestDto(transfer);
+    }
+
+    private HolidayAccount GetOrCreateDestinationAccount(HolidayAccount source)
+    {
+        if (source.UsagePeriodEnd == DateOnly.MaxValue)
+            throw new ValidationException("Cannot determine the next holiday period");
+
+        var targetDate = source.UsagePeriodEnd.AddDays(1);
+
+        var candidates = holidayAccountService
+            .GetProjectionAccounts(source.UserId, targetDate)
+            .Where(a =>
+                a.AccountType == source.AccountType &&
+                a.EarningPeriodStart > source.EarningPeriodStart &&
+                a.UsagePeriodEnd > source.UsagePeriodEnd)
+            .OrderBy(a => a.EarningPeriodStart)
+            .ToList();
+
+        var destination = candidates.FirstOrDefault();
+
+        if (destination is null)
+            throw new ValidationException("No eligible destination holiday account found");
+        
+        // Reuse an existing account
+        if (!string.IsNullOrEmpty(destination.HolidayAccountId)) 
+            return destination;
+        
+        // Create the destination account identified by projection.
+        destination.HolidayAccountId = Guid.NewGuid().ToString();
+
+        db.Insert(destination);
+
+        return destination;
+    }
+
+    public HolidayTransferRequestDto ApproveTransfer(
+        string transferId,
+        string accountantId,
+        ApproveHolidayTransferRequestDto dto)
+    {
+        using var transaction = db.BeginTransaction();
+
+        // 1. Validate Accountant
+        ValidateAccountant(accountantId);
+
+        // 2. Verify written agreement reference
+        if (string.IsNullOrWhiteSpace(dto.WrittenAgreementReference))
+            throw new ValidationException("A written agreement reference is required");
+
+        // 3. Retrieve transfer request
+        var transfer = db.HolidayTransferRequests
+            .FirstOrDefault(t =>
+                t.HolidayTransferRequestId == transferId);
+
+        if (transfer is null)
+            throw new ValidationException("Holiday transfer request not found");
+
+        // 4. Only Pending transfers can be approved
+        if (transfer.Status != HolidayTransferRequest.Pending)
+            throw new ValidationException("Only pending holiday transfers can be approved");
+
+        // 5. Prevent duplicate ledger posting
+        if (db.HolidayAccountEntries.Any(e =>
+                e.ReferenceId == transferId &&
+                (e.EntryType == "TRANSFER_OUT" ||
+                 e.EntryType == "TRANSFER_IN")))
+        {
+            throw new ValidationException("Holiday transfer ledger entries already exist");
+        }
+
+        // 6. Revalidate eligibility, excluding this Pending transfer
+        var preview = PreviewTransfer(
+            transfer.UserId,
+            transfer.SourceHolidayAccountId,
+            transfer.HolidayTransferRequestId);
+
+        if (!preview.TransfersAllowed)
+            throw new ValidationException("Holiday transfers are currently disabled");
+
+        if (transfer.RequestedHours <= 0m ||
+            transfer.RequestedHours > preview.MaximumTransferableHours)
+        {
+            throw new ValidationException("Requested hours exceed the transferable entitlement");
+        }
+
+        // 7. Retrieve source account
+        var source = db.HolidayAccounts
+            .FirstOrDefault(a =>
+                a.HolidayAccountId == transfer.SourceHolidayAccountId &&
+                a.UserId == transfer.UserId);
+
+        if (source is null)
+            throw new ValidationException("Source holiday account not found");
+
+        if (source.AccountType != transfer.AccountType)
+            throw new ValidationException("Holiday account type has changed");
+
+        // 8. Identify destination
+        var destination = GetOrCreateDestinationAccount(source);
+
+        if (destination.HolidayAccountId == source.HolidayAccountId)
+            throw new ValidationException("Source and destination accounts cannot be the same");
+
+        // 9. Determine ledger effective dates.
+        var today = Today();
+
+        var sourceEffectiveDate =
+            today <= source.UsagePeriodEnd
+                ? today
+                : source.UsagePeriodEnd;
+
+        var destinationEffectiveDate =
+            today > destination.UsagePeriodStart
+                ? today
+                : destination.UsagePeriodStart;
+
+        // 10. Remove entitlement from source account.
+        db.Insert(new HolidayAccountEntry
+        {
+            HolidayAccountEntryId = Guid.NewGuid().ToString(),
+            HolidayAccountId = source.HolidayAccountId,
+            EffectiveDate = sourceEffectiveDate,
+            EntryType = "TRANSFER_OUT",
+            Hours = -transfer.RequestedHours,
+            ReferenceId = transfer.HolidayTransferRequestId,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+
+        // 11. Credit destination account.
+        db.Insert(new HolidayAccountEntry
+        {
+            HolidayAccountEntryId = Guid.NewGuid().ToString(),
+            HolidayAccountId = destination.HolidayAccountId,
+            EffectiveDate = destinationEffectiveDate,
+            EntryType = "TRANSFER_IN",
+            Hours = transfer.RequestedHours,
+            ReferenceId = transfer.HolidayTransferRequestId,
+            CreatedAtUtc = DateTime.UtcNow
+        });
+
+        // 12. Record Accountant approval
+        transfer.Status = HolidayTransferRequest.Approved;
+        transfer.DestinationHolidayAccountId = destination.HolidayAccountId;
+        transfer.WrittenAgreementReference = dto.WrittenAgreementReference.Trim();
+
+        transfer.ReviewedByUserId = accountantId;
+        transfer.ReviewedAtUtc = DateTime.UtcNow;
+        transfer.ReviewComment = dto.ReviewComment?.Trim();
+
+        db.Update(transfer);
+
+        // 13. Commit together
+        transaction.Commit();
+
+        return new HolidayTransferRequestDto(transfer);
     }
 }
