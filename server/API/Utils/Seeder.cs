@@ -77,6 +77,8 @@ public class Seeder(
                 MaxStatutoryDebtDays = 5,
 
                 // Transfer deadlines
+                HolidayTransferAllowed = false;
+                
                 FifthWeekTransferDeadlineMonth = 12,
                 FifthWeekTransferDeadlineDay = 31,
 

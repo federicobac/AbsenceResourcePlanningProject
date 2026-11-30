@@ -54,6 +54,7 @@ public class GlobalRuleSet
     public int MaxStatutoryDebtDays { get; set; }
 
     // Transfer deadlines
+    public bool HolidayTransferAllowed { get; set; }
     public int FifthWeekTransferDeadlineMonth { get; set; }
     public int FifthWeekTransferDeadlineDay { get; set; }
 
