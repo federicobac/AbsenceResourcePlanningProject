@@ -22,7 +22,7 @@ public class Seeder(
         db.CreateTable<HolidayAccount>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<HolidayAccountEntry>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<HolidayRequest>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<HolidayCancellationRequest>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<HolidayCancellationRequests>(tableOptions: TableOptions.CreateIfNotExists);
         
         // Seed Global Rule Sets
         if (!db.GlobalRuleSets.Any())
