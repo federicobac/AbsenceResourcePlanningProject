@@ -190,6 +190,8 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
             SixthWeekUsageEndDay = dto.SixthWeekUsageEndDay,
 
             MaxStatutoryDebtDays = dto.MaxStatutoryDebtDays,
+            
+            HolidayTransfersAllowed = dto.HolidayTransfersAllowed,
 
             FifthWeekTransferDeadlineMonth = dto.FifthWeekTransferDeadlineMonth,
             FifthWeekTransferDeadlineDay = dto.FifthWeekTransferDeadlineDay,
@@ -276,6 +278,8 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
         ruleSet.SixthWeekUsageEndDay = dto.SixthWeekUsageEndDay;
 
         ruleSet.MaxStatutoryDebtDays = dto.MaxStatutoryDebtDays;
+        
+        ruleSet.HolidayTransfersAllowed = dto.HolidayTransfersAllowed;
 
         ruleSet.FifthWeekTransferDeadlineMonth = dto.FifthWeekTransferDeadlineMonth;
         ruleSet.FifthWeekTransferDeadlineDay = dto.FifthWeekTransferDeadlineDay;
