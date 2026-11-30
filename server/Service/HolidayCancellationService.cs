@@ -2,6 +2,7 @@
 using Infra;
 using LinqToDB;
 using Service.RequestDtos;
+using Service.Security;
 
 namespace Service;
 
@@ -95,5 +96,134 @@ public class HolidayCancellationService(MyDatabaseConnection db)
             .ToList()
             .Select(c => new HolidayCancellationRequestDto(c))
             .ToList();
+    }
+
+    private void ValidateAccountant(string accountantId)
+    {
+        if (!db.Users.Any(u =>
+                u.UserId == accountantId &&
+                u.Role == UserRoles.Accountant))
+        {
+            throw new ValidationException("Account account not found");
+        }
+    }
+
+    public HolidayCancellationRequestDto RejectCancellation(
+        string cancellationId,
+        string accountantId,
+        ReviewHolidayCancellationRequestDto dto)
+    {
+        using var transaction = db.BeginTransaction();
+        
+        ValidateAccountant(accountantId);
+
+        var cancellation = db.HolidayCancellationRequest
+            .FirstOrDefault(c =>
+                c.HolidayCancellationRequestId == cancellationId);
+
+        if (cancellation is null)
+            throw new ValidationException("Cancellation request not found");
+
+        if (cancellation.Status != HolidayCancellationRequest.Pending)
+            throw new ValidationException("Only pending cancellation request can be rejected");
+
+        cancellation.Status = HolidayCancellationRequest.Rejected;
+
+        cancellation.ReviewedByUserId = accountantId;
+        cancellation.ReviewedAtUtc = DateTime.UtcNow;
+        cancellation.ReviewComment = dto.ReviewComment?.Trim();
+
+        db.Update(cancellation);
+        
+        transaction.Commit();
+        
+        return new HolidayCancellationRequestDto(cancellation);
+    }
+
+    public HolidayCancellationRequestDto ApproveCancellation(
+        string cancellationId,
+        string accountantId,
+        ReviewHolidayCancellationRequestDto dto)
+    {
+        using var transaction = db.BeginTransaction();
+        
+        ValidateAccountant(accountantId);
+
+        var cancellation = db.HolidayCancellationRequest
+            .FirstOrDefault(c =>
+                c.HolidayCancellationRequestId == cancellationId);
+
+        if (cancellation is null)
+            throw new ValidationException("Cancellation request not found");
+
+        if (cancellation.Status != HolidayCancellationRequest.Pending)
+            throw new ValidationException("Only pending cancellation request can be approved");
+
+        var holiday = db.HolidayRequests
+            .FirstOrDefault(r =>
+                r.HolidayRequestId == cancellation.HolidayRequestId &&
+                r.UserId == cancellation.UserId);
+
+        if (holiday is null)
+            throw new ValidationException("Original holiday request not found");
+
+        if (holiday.Status != HolidayRequest.Approved)
+            throw new ValidationException("Only approved holidays can be canceled");
+
+        if (holiday.StartDate <= Today())
+            throw new ValidationException("Cancellation cannot be approved after the holiday begins");
+
+        bool alreadyCancelled = db.HolidayCancellationRequest
+            .Any(c =>
+                c.HolidayRequestId == holiday.HolidayRequestId &&
+                c.Status == HolidayCancellationRequest.Approved);
+
+        if (alreadyCancelled)
+            throw new ValidationException("Holiday cancellation has already been approved");
+
+        var deductions = db.HolidayAccountEntries
+            .Where(e =>
+                e.ReferenceId == holiday.HolidayRequestId &&
+                e.EntryType == "DEDUCTION")
+            .ToList();
+
+        if (deductions.Count == 0)
+            throw new ValidationException("No holiday deductions found to reverse");
+
+        if (deductions.Any(e => e.Hours >= 0m) ||
+            deductions.Sum(e => e.Hours) != -holiday.RequestedHours)
+        {
+            throw new ValidationException("Original holiday deductions are inconsistent");
+        }
+
+        foreach (var deduction in deductions)
+        {
+            var reversal = new HolidayAccountEntry
+            {
+                HolidayAccountEntryId = Guid.NewGuid().ToString(),
+                HolidayAccountId = deduction.HolidayAccountId,
+                EffectiveDate = deduction.EffectiveDate,
+                EntryType = "REVERSAL",
+                Hours = -deduction.Hours,
+                ReferenceId = cancellation.HolidayCancellationRequestId,
+                CreatedAtUtc = DateTime.UtcNow
+            };
+            db.Insert(reversal);
+        }
+
+        holiday.Status = HolidayRequest.Canceled;
+
+        db.Update(holiday);
+
+        cancellation.Status = HolidayCancellationRequest.Approved;
+
+        cancellation.ReviewedByUserId = accountantId;
+        cancellation.ReviewedAtUtc = DateTime.UtcNow;
+        cancellation.ReviewComment = dto.ReviewComment?.Trim();
+
+        db.Update(cancellation);
+        transaction.Commit();
+        ;
+        return new HolidayCancellationRequestDto(cancellation);
     }
 }

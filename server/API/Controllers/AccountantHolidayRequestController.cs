@@ -59,4 +59,36 @@ public class AccountantHolidayRequestController(
     {
         return Ok(cancellationService.GetPendingCancellations());
     }
+
+    [HttpPost("cancellations/{cancellationId}/reject")]
+    public ActionResult<HolidayCancellationRequestDto> RejectCancellation(
+        string cancellationId,
+        ReviewHolidayCancellationRequestDto dto)
+    {
+        var accountantId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (accountantId is null)
+            return Unauthorized();
+
+        return Ok(cancellationService.RejectCancellation(
+            cancellationId,
+            accountantId,
+            dto));
+    }
+
+    [HttpPost("cancellations/{cancellationId}/approve")]
+    public ActionResult<HolidayCancellationRequestDto> ApproveCancellation(
+        string cancellationId,
+        ReviewHolidayCancellationRequestDto dto)
+    {
+        var accountantId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (accountantId is null)
+            return Unauthorized();
+
+        return Ok(cancellationService.ApproveCancellation(
+            cancellationId,
+            accountantId,
+            dto));
+    }
 }
