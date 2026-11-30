@@ -1,0 +1,38 @@
+﻿using LinqToDB.Mapping;
+
+namespace Infra;
+
+public class HolidayTransferRequest
+{
+    public const string Pending = "Pending";
+    public const string Approved = "Approved";
+    public const string Rejected = "Rejected";
+
+    [PrimaryKey]
+    public string HolidayTransferRequestId { get; set; }
+
+    public string UserId { get; set; }
+    
+    public string SourceHolidayAccountId { get; set; }
+
+    public string AccountType { get; set; }
+    
+    public string? DestinationHolidayAccountId { get; set; }
+    
+    public decimal RequestedHours { get; set; }
+
+    public string? Reason { get; set; }
+
+    public string Status { get; set; }
+
+    public DateTime CreatedAtUtc { get; set; }
+    
+    public string? WrittenAgreementReference { get; set; }
+
+    // Accountant review
+    public string? ReviewedByUserId { get; set; }
+
+    public DateTime? ReviewedAtUtc { get; set; }
+
+    public string? ReviewComment { get; set; }
+}
