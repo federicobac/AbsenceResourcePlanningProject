@@ -75,3 +75,6 @@ public record HolidayFundingPreviewDto(
     decimal DebtLimitHours,
     List<HolidayDebtRecoveryDto> Recoveries
 );
+
+[Facet(sourceType:typeof(HolidayCancellationRequest))]
+public partial class HolidayCancellationRequestDto;
