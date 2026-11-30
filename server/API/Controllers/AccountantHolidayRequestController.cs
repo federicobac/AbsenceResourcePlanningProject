@@ -10,7 +10,9 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/HolidayRequest/review")]
 [Authorize(Roles = UserRoles.Accountant)]
-public class AccountantHolidayRequestController(HolidayRequestService service) : ControllerBase
+public class AccountantHolidayRequestController(
+    HolidayRequestService service,
+    HolidayCancellationService cancellationService) : ControllerBase
 {
     [HttpGet("pending")]
     public ActionResult<List<HolidayRequestDto>> GetPendingRequests()
@@ -50,5 +52,11 @@ public class AccountantHolidayRequestController(HolidayRequestService service) :
             requestId,
             accountantId,
             dto));
+    }
+
+    [HttpGet("cancellations/pending")]
+    public ActionResult<List<HolidayCancellationRequestDto>> GetPendingCancellations()
+    {
+        return Ok(cancellationService.GetPendingCancellations());
     }
 }
