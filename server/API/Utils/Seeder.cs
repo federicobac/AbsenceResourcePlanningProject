@@ -23,6 +23,7 @@ public class Seeder(
         db.CreateTable<HolidayAccountEntry>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<HolidayRequest>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<HolidayCancellationRequest>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<HolidayTransferRequest>(tableOptions: TableOptions.CreateIfNotExists);
         
         // Seed Global Rule Sets
         if (!db.GlobalRuleSets.Any())
@@ -77,7 +78,7 @@ public class Seeder(
                 MaxStatutoryDebtDays = 5,
 
                 // Transfer deadlines
-                HolidayTransferAllowed = false;
+                HolidayTransfersAllowed = false,
                 
                 FifthWeekTransferDeadlineMonth = 12,
                 FifthWeekTransferDeadlineDay = 31,

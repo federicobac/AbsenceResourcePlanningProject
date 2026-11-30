@@ -78,3 +78,15 @@ public record HolidayFundingPreviewDto(
 
 [Facet(sourceType:typeof(HolidayCancellationRequest))]
 public partial class HolidayCancellationRequestDto;
+
+[Facet(sourceType:typeof(HolidayTransferRequest))]
+public partial class HolidayTransferRequestDto;
+
+public record HolidayTransferPreviewDto(
+    string SourceHolidayAccountId,
+    string AccountType,
+    DateOnly TransferDeadline,
+    decimal ProjectedRemainingHours,
+    decimal MaximumTransferableHours,
+    bool TransfersAllowed
+);
