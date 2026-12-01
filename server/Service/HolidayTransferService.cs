@@ -26,7 +26,9 @@ public class HolidayTransferService(
         return DateOnly.FromDateTime(danishTime);
     }
 
-    private decimal GetAverageWeeklyHours(HolidayAccount account)
+    private decimal GetAverageWeeklyHours(
+        HolidayAccount account,
+        DateOnly throughDate)
     {
         var schedules = db.WorkingSchedules
             .Where(s => s.UserId == account.UserId)
@@ -42,7 +44,9 @@ public class HolidayTransferService(
         if (firstEmploymentDate > startDate)
             startDate = firstEmploymentDate;
 
-        var endDate = account.EarningPeriodEnd;
+        var endDate = throughDate < account.EarningPeriodEnd
+            ? throughDate
+            : account.EarningPeriodEnd;
 
         if (startDate > endDate)
             return 0m;
@@ -140,9 +144,21 @@ public class HolidayTransferService(
             throw new ValidationException("Holiday account not found");
 
         var deadline = GetTransferDeadline(account);
+        
+        var today = Today();
 
-        if (Today() > deadline)
+        if (today > deadline)
             throw new ValidationException("The holiday transfer deadline has passed");
+        
+        var throughDate = today < account.EarningPeriodEnd
+            ? today
+            : account.EarningPeriodEnd;
+
+        decimal earnedToDate =
+            accrualService.CalculateAccruedHours(
+                userId,
+                account,
+                throughDate);
 
         var projection = projectionService.GetProjectedBalance(
             userId,
@@ -170,22 +186,20 @@ public class HolidayTransferService(
             .ToList()
             .Sum();
 
+        decimal futureAccrual = Math.Max(
+            0m,
+            sourceProjection.EarnedHours - earnedToDate);
+
         decimal maximumHours = Math.Max(
             0m,
-            remainingHours - pendingHours);
+            remainingHours - futureAccrual - pendingHours);
 
         if (account.AccountType == HolidayAccount.Statutory)
         {
-            decimal averageWeeklyHours = GetAverageWeeklyHours(account);
-
-            decimal earnedHours =
-                accrualService.CalculateAccruedHours(
-                    userId,
-                    account,
-                    account.EarningPeriodEnd);
-
-            earnedHours = Math.Round(earnedHours, 8);
-
+            decimal averageWeeklyHours = GetAverageWeeklyHours(account,throughDate);
+            
+            decimal earnedHours = Math.Round(earnedToDate,8);
+            
             decimal protectedHours = averageWeeklyHours * 4m;
 
             decimal earnedBeyondFourWeeks = Math.Max(0m, earnedHours - protectedHours);
