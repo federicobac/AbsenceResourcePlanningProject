@@ -93,3 +93,20 @@ public record HolidayTransferPreviewDto(
 
 [Facet(sourceType:typeof(EmployeeAbsence))]
 public partial class EmployeeAbsenceDto;
+
+public record HolidayBalanceTypeOverviewDto(
+    string AccountType,
+    decimal AvailableTodayHours,
+    decimal EarnedNotYetUsableHours,
+    decimal ApprovedFutureHolidayHours,
+    decimal ProjectedBalanceHours,
+    List<ProjectedHolidayAccountDto> CurrentAccounts,
+    List<ProjectedHolidayAccountDto> ProjectedAccounts
+);
+
+public record HolidayBalanceOverviewDto(
+    string UserId,
+    DateOnly AsOfDate,
+    DateOnly ProjectionDate,
+    List<HolidayBalanceTypeOverviewDto> Balances
+);
