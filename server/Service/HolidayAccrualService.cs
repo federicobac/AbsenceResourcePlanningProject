@@ -97,7 +97,7 @@ public class HolidayAccrualService(
 
         for (var date = startDate; date <= endDate; date = date.AddDays(1))
         {
-            total += CalculateBaseDailyAccrual(userId, account.AccountType, date);
+            total += CalculateDailyAccrual(userId, account.AccountType, date);
         }
 
         return total;
@@ -155,7 +155,7 @@ public class HolidayAccrualService(
                          HolidayAccount.SixthWeek
                      })
             {
-                decimal hours = CalculateBaseDailyAccrual(userId, accountType, date);
+                decimal hours = CalculateDailyAccrual(userId, accountType, date);
                 
                 if (hours == 0m)
                     continue;
