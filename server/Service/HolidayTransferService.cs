@@ -23,7 +23,9 @@ public class HolidayTransferService(
         return DateOnly.FromDateTime(danishTime);
     }
 
-    private decimal GetAverageWeeklyHours(HolidayAccount account)
+    private decimal GetAverageWeeklyHours(
+        HolidayAccount account,
+        DateOnly throughDate)
     {
         var schedules = db.WorkingSchedules
             .Where(s => s.UserId == account.UserId)
@@ -40,7 +42,9 @@ public class HolidayTransferService(
         if (firstEmploymentDate > startDate)
             startDate = firstEmploymentDate;
 
-        var endDate = account.EarningPeriodEnd;
+        var endDate = throughDate < account.EarningPeriodEnd
+            ? throughDate
+            : account.EarningPeriodEnd;
 
         if (startDate > endDate)
             return 0m;
@@ -54,7 +58,7 @@ public class HolidayTransferService(
                 ? schedule.ValidFrom
                 : startDate;
             
-            var scheduleEnd = schedule.ValidUntil??endDate;
+            var scheduleEnd = schedule.ValidUntil ?? endDate;
             
             var periodEnd = scheduleEnd < endDate
                 ? scheduleEnd
@@ -140,10 +144,22 @@ public class HolidayTransferService(
         // 3. Check agreement deadline
         var deadline = GetTransferDeadline(account);
 
-        if (Today() > deadline)
+        var today = Today();
+
+        if (today > deadline)
             throw new ValidationException("The holiday transfer deadline has passed");
         
-        // 4. Retrieve the projected balance at the source account's normal usage deadline
+        // 4. Determine how much entitlement has actually been earned, without including future accrual
+        var throughDate = today < account.EarningPeriodEnd
+            ? today
+            : account.EarningPeriodEnd;
+        
+        decimal earnedToDate = accrualService.CalculateAccruedHours(
+            userId,
+            account,
+            throughDate);
+        
+        // 5. Retrieve the projected balance at the source account's normal usage deadline
         var projection = projectionService.GetProjectedBalance(
             userId,
             account.AccountType,
@@ -161,7 +177,7 @@ public class HolidayTransferService(
             0m, 
             sourceProjection.BalanceHours);
         
-        // 5. Reserve hours already requested for transfer
+        // 6. Reserve hours already requested for transfer
         decimal pendingHours = db.HolidayTransferRequests
             .Where(t =>
                 t.SourceHolidayAccountId == sourceAccountId &&
@@ -171,22 +187,26 @@ public class HolidayTransferService(
             .ToList()
             .Sum();
         
+        // 7. Remove future, unearned accrual
+        decimal futureAccrual = Math.Max(
+            0m,
+            sourceProjection.EarnedHours - earnedToDate);
+        
         decimal maximumHours = Math.Max(
             0m, 
-            remainingHours - pendingHours);
+            remainingHours - futureAccrual - pendingHours);
         
-        // 6. Apply fifth-week restrictions 
+        // 8. Apply fifth-week restrictions 
         if (account.AccountType == HolidayAccount.Statutory)
         {
-            decimal averageWeeklyHours = GetAverageWeeklyHours(account);
-
-            decimal earnedHours = accrualService.CalculateAccruedHours(
-                userId,
+            decimal averageWeeklyHours = GetAverageWeeklyHours(
                 account,
-                account.EarningPeriodEnd);
+                throughDate);
             
-            // Normalize calculation precision
-            earnedHours = Math.Round(earnedHours, 8);
+            // Only entitlement actually earned is considered
+            decimal earnedHours = Math.Round(
+                earnedToDate,
+                8);
             
             //First 4 weeks are not transferable through the ordinary 5th week mechanism
             decimal protectedHours = averageWeeklyHours * 4m;
@@ -216,10 +236,11 @@ public class HolidayTransferService(
             maximumHours = Math.Min(maximumHours, statutoryMaximum);
         }
         
-        // 7. Check the organization's active policy
+        // 9. Check the organization's active policy
         var currentRules = globalRuleSetService
             .GetApplicableRulesSet(Today());
 
+        // 10. Return the preview
         return new HolidayTransferPreviewDto(
             sourceAccountId,
             account.AccountType,
