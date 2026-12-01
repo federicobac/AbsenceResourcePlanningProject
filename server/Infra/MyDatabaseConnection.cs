@@ -16,4 +16,5 @@ public class MyDatabaseConnection(DataOptions<MyDatabaseConnection> options) : D
     public ITable<HolidayRequest> HolidayRequests => this.GetTable<HolidayRequest>();
     public ITable<HolidayCancellationRequests> HolidayCancellationRequest => this.GetTable<HolidayCancellationRequests>();
     public ITable<HolidayTransferRequest> HolidayTransferRequests => this.GetTable<HolidayTransferRequest>();
+    public ITable<EmployeeAbsence> EmployeeAbsences => this.GetTable<EmployeeAbsence>();
 }
