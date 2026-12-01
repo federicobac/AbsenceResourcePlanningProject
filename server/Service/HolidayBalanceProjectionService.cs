@@ -46,6 +46,7 @@ public class HolidayBalanceProjectionService(
                     .Where(e =>
                         e.HolidayAccountId == account.HolidayAccountId &&
                         e.EntryType != "ACCRUAL" &&
+                        e.EntryType != "ACCRUAL_ADJUSTMENT" &&
                         e.EffectiveDate <= date)
                     .Select(e => e.Hours)
                     .ToList()
