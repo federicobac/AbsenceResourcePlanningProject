@@ -108,3 +108,17 @@ public record HolidayBalanceOverviewDto(
     DateOnly ProjectionDate,
     List<HolidayBalanceTypeOverviewDto> Balances
 );
+
+public record EmployeeHolidayCalendarEntryDto(
+    string UserId,
+    string Username,
+    DateOnly StartDate,
+    DateOnly EndDate
+);
+
+public record SharedHolidayCalendarDto(
+    DateOnly StartDate,
+    DateOnly EndDate,
+    List<EmployeeHolidayCalendarEntryDto> ApprovedHolidays,
+    List<HolidayDateDto> NonWorkingDays
+);
