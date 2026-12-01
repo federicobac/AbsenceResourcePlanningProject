@@ -90,3 +90,6 @@ public record HolidayTransferPreviewDto(
     decimal MaximumTransferableHours,
     bool TransfersAllowed
 );
+
+[Facet(sourceType:typeof(EmployeeAbsence))]
+public partial class EmployeeAbsenceDto;
