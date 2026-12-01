@@ -12,7 +12,10 @@ public class HolidayAccrualService(
     RulePresetService rulePresetService,
     HolidayAccountService holidayAccountService)
 {
-    private decimal CalculateDailyAccrual(string userId, string accountType, DateOnly date)
+    private decimal CalculateBaseDailyAccrual(
+        string userId, 
+        string accountType, 
+        DateOnly date)
     {
         if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
             throw new ValidationException("Invalid holiday account type");
@@ -94,7 +97,7 @@ public class HolidayAccrualService(
 
         for (var date = startDate; date <= endDate; date = date.AddDays(1))
         {
-            total += CalculateDailyAccrual(userId, account.AccountType, date);
+            total += CalculateBaseDailyAccrual(userId, account.AccountType, date);
         }
 
         return total;
@@ -152,7 +155,7 @@ public class HolidayAccrualService(
                          HolidayAccount.SixthWeek
                      })
             {
-                decimal hours = CalculateDailyAccrual(userId, accountType, date);
+                decimal hours = CalculateBaseDailyAccrual(userId, accountType, date);
                 
                 if (hours == 0m)
                     continue;
@@ -208,5 +211,159 @@ public class HolidayAccrualService(
         transaction.Commit();
         
         return createdEntries;
+    }
+
+    private decimal GetAccrualEligibleFraction(
+        string userId,
+        DateOnly date)
+    {
+        var absence = db.EmployeeAbsences
+            .FirstOrDefault(a =>
+                a.UserId == userId &&
+                a.StartDate <= date &&
+                a.EndDate >= date);
+        
+        // No absence or an accrual-eligible absence
+        if (absence is null || absence.AccrualEligible)
+            return 1m;
+        
+        // Full-day non-accrual absence
+        if (!absence.AbsentHours.HasValue)
+            return 0m;
+        
+        // Partial-day non-accrual absence
+        decimal scheduledHours = workingScheduleService.GetScheduledHoursForDate(
+            userId,
+            date);
+
+        if (scheduledHours <= 0m)
+            throw new ValidationException("Cannot calculate partial absence for a non-working day");
+        
+        decimal workedHours = scheduledHours - absence.AbsentHours.Value;
+        
+        return workedHours / scheduledHours;
+    }
+
+    private decimal CalculateDailyAccrual(
+        string userId,
+        string accountType,
+        DateOnly date)
+    {
+        decimal baseAccrual = CalculateBaseDailyAccrual(
+            userId,
+            accountType,
+            date);
+        
+        decimal eligibleFraction = GetAccrualEligibleFraction(
+            userId,
+            date);
+        
+        return baseAccrual * eligibleFraction;
+    }
+
+    public void AdjustPostedAccrualForAbsence(EmployeeAbsence absence)
+    {
+        // Paid sickness does not reduce accrual.
+        if (absence.AccrualEligible)
+            return;
+
+        var firstMonth = new DateOnly(
+            absence.StartDate.Year,
+            absence.StartDate.Month,
+            1);
+
+        var lastMonth = new DateOnly(
+            absence.EndDate.Year,
+            absence.EndDate.Month,
+            1);
+
+        for (var month = firstMonth; month <= lastMonth; month = month.AddMonths(1))
+        {
+            var monthEnd = month.AddMonths(1).AddDays(-1);
+
+            string accrualReference = $"ACCRUAL:{month:yyyy-MM}";
+
+            string adjustmentReference = $"ABSENCE:{absence.EmployeeAbsenceId}:{month:yyyy-MM}";
+
+            var accounts = db.HolidayAccounts
+                .Where(a =>
+                    a.UserId == absence.UserId &&
+                    a.EarningPeriodStart <= monthEnd &&
+                    a.EarningPeriodEnd >= month)
+                .ToList();
+
+            foreach (var account in accounts)
+            {
+                // Only adjust months already posted.
+                var postedAccrual = db.HolidayAccountEntries
+                    .FirstOrDefault(e =>
+                        e.HolidayAccountId == account.HolidayAccountId &&
+                        e.EntryType == "ACCRUAL" &&
+                        e.ReferenceId == accrualReference);
+
+                if (postedAccrual is null)
+                    continue;
+
+                // Prevent repeated adjustments.
+                bool alreadyAdjusted = db.HolidayAccountEntries
+                    .Any(e =>
+                        e.HolidayAccountId == account.HolidayAccountId &&
+                        e.EntryType == "ACCRUAL_ADJUSTMENT" &&
+                        e.ReferenceId == adjustmentReference);
+
+                if (alreadyAdjusted)
+                    continue;
+
+                var startDate = new[]
+                {
+                    month,
+                    account.EarningPeriodStart,
+                    absence.StartDate
+                }.Max();
+
+                var endDate = new[]
+                {
+                    monthEnd,
+                    account.EarningPeriodEnd,
+                    absence.EndDate
+                }.Min();
+
+                if (startDate > endDate)
+                    continue;
+
+                decimal reduction = 0m;
+
+                for (var date = startDate; date <= endDate; date = date.AddDays(1))
+                {
+                    decimal baseAccrual =
+                        CalculateBaseDailyAccrual(
+                            absence.UserId,
+                            account.AccountType,
+                            date);
+
+                    decimal eligibleFraction =
+                        GetAccrualEligibleFraction(
+                            absence.UserId,
+                            date);
+
+                    reduction += baseAccrual *
+                        (1m - eligibleFraction);
+                }
+
+                if (reduction <= 0m)
+                    continue;
+
+                db.Insert(new HolidayAccountEntry
+                {
+                    HolidayAccountEntryId = Guid.NewGuid().ToString(),
+                    HolidayAccountId = account.HolidayAccountId,
+                    EffectiveDate = postedAccrual.EffectiveDate,
+                    EntryType = "ACCRUAL_ADJUSTMENT",
+                    Hours = -reduction,
+                    ReferenceId = adjustmentReference,
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+            }
+        }
     }
 }

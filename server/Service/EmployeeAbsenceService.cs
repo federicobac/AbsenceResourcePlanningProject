@@ -8,7 +8,8 @@ namespace Service;
 
 public class EmployeeAbsenceService(
     MyDatabaseConnection db,
-    WorkingScheduleService workingScheduleService)
+    WorkingScheduleService workingScheduleService,
+    HolidayAccrualService holidayAccrualService)
 {
     public EmployeeAbsenceDto RecordAbsence(
         string userId,
@@ -96,8 +97,14 @@ public class EmployeeAbsenceService(
             CreatedAtUtc = DateTime.UtcNow
         };
 
-        db.Insert(absence);
+        using var transaction = db.BeginTransaction();
 
+        db.Insert(absence);
+        
+        holidayAccrualService.AdjustPostedAccrualForAbsence(absence);
+
+        transaction.Commit();
+        
         return new EmployeeAbsenceDto(absence);
     }
 
