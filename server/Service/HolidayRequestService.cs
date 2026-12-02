@@ -14,7 +14,8 @@ public class HolidayRequestService(
     GlobalRuleSetService globalRuleSetService,
     WorkingScheduleService workingScheduleService,
     HolidayDateService holidayDateService,
-    HolidayAccountService holidayAccountService)
+    HolidayAccountService holidayAccountService,
+    UserRoleValidator userRoleValidator)
 {
     private static void ValidateAccountType(string accountType)
     {
@@ -57,10 +58,10 @@ public class HolidayRequestService(
         CreateHolidayRequestRequestDto dto,
         string? excludedRequestId = null)
     {
-        if (!db.Users.Any(u => u.UserId == userId && u.Role == UserRoles.Employee))
-        { throw new ValidationException("Employee not found"); }
+        // Validate employee
+        userRoleValidator.EnsureEmployee(userId);
         
-        //Validate request
+        // Validate request
         ValidateAccountType(dto.AccountType);
         ValidateDates(dto.StartDate, dto.EndDate);
         ValidateNoOverlap(
@@ -464,10 +465,7 @@ public class HolidayRequestService(
 
     public List<HolidayRequestDto> GetMyRequests(string userId)
     {
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-        { throw new ValidationException("Employee not found"); }
+        userRoleValidator.EnsureEmployee(userId);
 
         return db.HolidayRequests
             .Where(r => r.UserId == userId)
@@ -495,13 +493,8 @@ public class HolidayRequestService(
     {
         using var transaction = db.BeginTransaction();
         
-        // Validate Account
-        if (!db.Users.Any(u =>
-                u.UserId == accountantId &&
-                u.Role == UserRoles.Accountant))
-        {
-            throw new ValidationException("Accountant not found");
-        }
+        // Validate Accountant
+        userRoleValidator.EnsureAccountant(accountantId);
         
         // Retrieve the holiday request
         var request = db.HolidayRequests
@@ -577,12 +570,7 @@ public class HolidayRequestService(
         using var transaction = db.BeginTransaction();
 
         // 1. Validate Accountant
-        if (!db.Users.Any(u =>
-                u.UserId == accountantId &&
-                u.Role == UserRoles.Accountant))
-        {
-            throw new ValidationException("Accountant not found");
-        }
+        userRoleValidator.EnsureAccountant(accountantId);
 
         // 2. Retrieve request
         var request = db.HolidayRequests

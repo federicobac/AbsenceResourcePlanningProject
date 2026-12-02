@@ -1,13 +1,15 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Infra;
 using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
 public class HolidayDeductionService(
     MyDatabaseConnection db,
     WorkingScheduleService workingScheduleService,
-    HolidayDateService holidayDateService)
+    HolidayDateService holidayDateService,
+    UserRoleValidator userRoleValidator)
 {
     public HolidayDeductionPreviewDto PreviewDeduction(
         string userId,
@@ -22,10 +24,7 @@ public class HolidayDeductionService(
             throw new ValidationException("End date cannot be before start date");
 
         // Validate employee
-        if (!db.Users.Any(u => u.UserId == userId && u.Role == UserRoles.Employee))
-        {
-            throw new ValidationException("Employee not found");
-        }
+        userRoleValidator.EnsureEmployee(userId);
 
         var days = new List<HolidayDeductionDayDto>();
 
