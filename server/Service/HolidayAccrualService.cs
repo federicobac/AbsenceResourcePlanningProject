@@ -12,7 +12,10 @@ public class HolidayAccrualService(
     RulePresetService rulePresetService,
     HolidayAccountService holidayAccountService)
 {
-    private decimal CalculateBaseDailyAccrual(string userId, string accountType, DateOnly date)
+    private decimal CalculateBaseDailyAccrual(
+        string userId, 
+        string accountType, 
+        DateOnly date)
     {
         if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
             throw new ValidationException("Invalid holiday account type");
@@ -210,31 +213,35 @@ public class HolidayAccrualService(
         return createdEntries;
     }
 
-    private decimal GetAccrualEligibleFraction(string userId, DateOnly date)
+    private decimal GetAccrualEligibleFraction(
+        string userId,
+        DateOnly date)
     {
         var absence = db.EmployeeAbsences
-            .FirstOrDefault(a=>
+            .FirstOrDefault(a =>
                 a.UserId == userId &&
                 a.StartDate <= date &&
                 a.EndDate >= date);
         
+        // No absence or an accrual-eligible absence
         if (absence is null || absence.AccrualEligible)
             return 1m;
-
+        
+        // Full-day non-accrual absence
         if (!absence.AbsentHours.HasValue)
             return 0m;
-            
+        
+        // Partial-day non-accrual absence
         decimal scheduledHours = workingScheduleService.GetScheduledHoursForDate(
             userId,
             date);
-            
+
         if (scheduledHours <= 0m)
             throw new ValidationException("Cannot calculate partial absence for a non-working day");
-
+        
         decimal workedHours = scheduledHours - absence.AbsentHours.Value;
-
+        
         return workedHours / scheduledHours;
-
     }
 
     private decimal CalculateDailyAccrual(
@@ -246,6 +253,7 @@ public class HolidayAccrualService(
             userId,
             accountType,
             date);
+        
         decimal eligibleFraction = GetAccrualEligibleFraction(
             userId,
             date);
@@ -255,6 +263,7 @@ public class HolidayAccrualService(
 
     public void AdjustPostedAccrualForAbsence(EmployeeAbsence absence)
     {
+        // Paid sickness does not reduce accrual.
         if (absence.AccrualEligible)
             return;
 
@@ -268,9 +277,7 @@ public class HolidayAccrualService(
             absence.EndDate.Month,
             1);
 
-        for (var month = firstMonth;
-             month <= lastMonth;
-             month = month.AddMonths(1))
+        for (var month = firstMonth; month <= lastMonth; month = month.AddMonths(1))
         {
             var monthEnd = month.AddMonths(1).AddDays(-1);
 
@@ -287,21 +294,23 @@ public class HolidayAccrualService(
 
             foreach (var account in accounts)
             {
+                // Only adjust months already posted.
                 var postedAccrual = db.HolidayAccountEntries
                     .FirstOrDefault(e =>
                         e.HolidayAccountId == account.HolidayAccountId &&
                         e.EntryType == "ACCRUAL" &&
                         e.ReferenceId == accrualReference);
-                
+
                 if (postedAccrual is null)
                     continue;
-                
+
+                // Prevent repeated adjustments.
                 bool alreadyAdjusted = db.HolidayAccountEntries
-                    .Any(e=>
+                    .Any(e =>
                         e.HolidayAccountId == account.HolidayAccountId &&
                         e.EntryType == "ACCRUAL_ADJUSTMENT" &&
                         e.ReferenceId == adjustmentReference);
-                
+
                 if (alreadyAdjusted)
                     continue;
 
@@ -318,15 +327,13 @@ public class HolidayAccrualService(
                     account.EarningPeriodEnd,
                     absence.EndDate
                 }.Min();
-                
+
                 if (startDate > endDate)
                     continue;
 
                 decimal reduction = 0m;
 
-                for (var date = startDate;
-                     date <= endDate;
-                     date = date.AddDays(1))
+                for (var date = startDate; date <= endDate; date = date.AddDays(1))
                 {
                     decimal baseAccrual =
                         CalculateBaseDailyAccrual(
@@ -339,8 +346,10 @@ public class HolidayAccrualService(
                             absence.UserId,
                             date);
 
-                    reduction += baseAccrual * (1m - eligibleFraction);
+                    reduction += baseAccrual *
+                        (1m - eligibleFraction);
                 }
+
                 if (reduction <= 0m)
                     continue;
 

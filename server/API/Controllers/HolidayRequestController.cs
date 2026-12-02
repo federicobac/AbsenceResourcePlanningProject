@@ -74,14 +74,13 @@ public class HolidayRequestController(
         
         return Ok(service.GetMyRequests(userId));
     }
-    
+
     [HttpPost("{requestId}/cancellation")]
     public ActionResult<HolidayCancellationRequestDto> RequestCancellation(
         string requestId,
         CreateHolidayCancellationRequestRequestDto dto)
     {
-        var userId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (userId is null)
             return Unauthorized();
@@ -99,7 +98,7 @@ public class HolidayRequestController(
 
         if (userId is null)
             return Unauthorized();
-        
+
         return Ok(cancellationService.GetMyCancellations(userId));
     }
 }

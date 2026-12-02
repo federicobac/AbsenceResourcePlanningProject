@@ -7,11 +7,10 @@ public class HolidayBalanceProjectionService(
     MyDatabaseConnection db,
     HolidayAccountService holidayAccountService,
     HolidayAccrualService holidayAccrualService)
-{ 
+{
     private static DateOnly Today()
     {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById(
-            "Europe/Copenhagen");
+        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
 
         var danishTime = TimeZoneInfo.ConvertTimeFromUtc(
             DateTime.UtcNow,
@@ -19,7 +18,6 @@ public class HolidayBalanceProjectionService(
 
         return DateOnly.FromDateTime(danishTime);
     }
-    
     
     public ProjectedHolidayBalanceDto GetProjectedBalance(
         string userId,
@@ -86,16 +84,15 @@ public class HolidayBalanceProjectionService(
             results);
     }
     
-        public HolidayBalanceOverviewDto GetOverview(
-        string userId,
-        DateOnly? projectionDate = null)
+    public HolidayBalanceOverviewDto GetOverview(
+    string userId,
+    DateOnly? projectionDate = null) 
     {
         var today = Today();
-        var targetDate = projectionDate ?? today;   
+        var targetDate = projectionDate ?? today;
 
         if (targetDate < today)
-            throw new ValidationException(
-                "Projection date cannot be in the past");
+            throw new ValidationException("Projection date cannot be in the past");
 
         var balances = new List<HolidayBalanceTypeOverviewDto>();
 
@@ -152,8 +149,7 @@ public class HolidayBalanceProjectionService(
                 .Sum();
 
             // REVERSAL entries cancel corresponding deductions.
-            decimal approvedFutureHours =
-                Math.Max(0m, -futureMovements);
+            decimal approvedFutureHours = Math.Max(0m, -futureMovements);
 
             balances.Add(new HolidayBalanceTypeOverviewDto(
                 accountType,
@@ -172,6 +168,4 @@ public class HolidayBalanceProjectionService(
             targetDate,
             balances);
     }
-        
 }
-    

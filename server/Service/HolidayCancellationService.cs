@@ -10,12 +10,9 @@ public class HolidayCancellationService(MyDatabaseConnection db)
 {
     private static DateOnly Today()
     {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById(
-            "Europe/Copenhagen");
+        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
 
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(
-            DateTime.UtcNow,
-            timezone);
+        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
 
         return DateOnly.FromDateTime(danishTime);
     }
@@ -27,36 +24,42 @@ public class HolidayCancellationService(MyDatabaseConnection db)
     {
         using var transaction = db.BeginTransaction();
 
+        // 1. Retrieve the employee's original holiday
         var holiday = db.HolidayRequests
             .FirstOrDefault(r =>
                 r.HolidayRequestId == holidayRequestId &&
                 r.UserId == userId);
-        
+
         if (holiday is null)
             throw new ValidationException("Holiday request not found");
 
+        // 2. Only approved holidays can be cancelled
         if (holiday.Status != HolidayRequest.Approved)
             throw new ValidationException("Only approved holidays can be cancelled");
-        
-        if(holiday.StartDate <= Today())
+
+        // 3. The holiday must not have started
+        if (holiday.StartDate <= Today())
             throw new ValidationException("Cancellation must be requested before the holiday begins");
 
+        // 4. Prevent duplicate cancellation requests
         bool alreadyPending = db.HolidayCancellationRequests
             .Any(c =>
                 c.HolidayRequestId == holidayRequestId &&
                 c.Status == HolidayCancellationRequest.Pending);
-        
+
         if (alreadyPending)
             throw new ValidationException("A cancellation request is already pending");
 
-        bool hasDeduction = db.HolidayAccountEntries
+        // 5. Verify that approval recorded its deductions
+        bool hasDeductions = db.HolidayAccountEntries
             .Any(e =>
                 e.ReferenceId == holidayRequestId &&
                 e.EntryType == "DEDUCTION");
 
-        if (!hasDeduction)
+        if (!hasDeductions)
             throw new ValidationException("The approved holiday has no recorded deductions");
 
+        // 6. Create the cancellation request
         var cancellation = new HolidayCancellationRequest
         {
             HolidayCancellationRequestId = Guid.NewGuid().ToString(),
@@ -73,10 +76,10 @@ public class HolidayCancellationService(MyDatabaseConnection db)
 
         db.Insert(cancellation);
         transaction.Commit();
-        
+
         return new HolidayCancellationRequestDto(cancellation);
     }
-
+    
     public List<HolidayCancellationRequestDto> GetMyCancellations(string userId)
     {
         return db.HolidayCancellationRequests
@@ -90,8 +93,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
     public List<HolidayCancellationRequestDto> GetPendingCancellations()
     {
         return db.HolidayCancellationRequests
-            .Where(c =>
-                c.Status == HolidayCancellationRequest.Pending)
+            .Where(c => c.Status == HolidayCancellationRequest.Pending)
             .OrderBy(c => c.CreatedAtUtc)
             .ToList()
             .Select(c => new HolidayCancellationRequestDto(c))
@@ -104,7 +106,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
                 u.UserId == accountantId &&
                 u.Role == UserRoles.Accountant))
         {
-            throw new ValidationException("Account account not found");
+            throw new ValidationException("Accountant not found");
         }
     }
 
@@ -116,16 +118,15 @@ public class HolidayCancellationService(MyDatabaseConnection db)
         using var transaction = db.BeginTransaction();
         
         ValidateAccountant(accountantId);
-
+        
         var cancellation = db.HolidayCancellationRequests
-            .FirstOrDefault(c =>
-                c.HolidayCancellationRequestId == cancellationId);
+            .FirstOrDefault(c => c.HolidayCancellationRequestId == cancellationId);
 
         if (cancellation is null)
             throw new ValidationException("Cancellation request not found");
 
         if (cancellation.Status != HolidayCancellationRequest.Pending)
-            throw new ValidationException("Only pending cancellation request can be rejected");
+            throw new ValidationException("Only pending cancellation requests can be rejected");
 
         cancellation.Status = HolidayCancellationRequest.Rejected;
 
@@ -147,18 +148,21 @@ public class HolidayCancellationService(MyDatabaseConnection db)
     {
         using var transaction = db.BeginTransaction();
         
+        // 1. Validate Accountant
         ValidateAccountant(accountantId);
-
+        
+        // 2. Retrieve cancellation request
         var cancellation = db.HolidayCancellationRequests
-            .FirstOrDefault(c =>
-                c.HolidayCancellationRequestId == cancellationId);
+            .FirstOrDefault(c => c.HolidayCancellationRequestId == cancellationId);
 
         if (cancellation is null)
             throw new ValidationException("Cancellation request not found");
-
+        
+        // 3. Only pending cancellations can be approved
         if (cancellation.Status != HolidayCancellationRequest.Pending)
-            throw new ValidationException("Only pending cancellation request can be approved");
-
+            throw new ValidationException("Only pending cancellation requests can be approved");
+        
+        // 4. Retrieve original holiday
         var holiday = db.HolidayRequests
             .FirstOrDefault(r =>
                 r.HolidayRequestId == cancellation.HolidayRequestId &&
@@ -166,13 +170,16 @@ public class HolidayCancellationService(MyDatabaseConnection db)
 
         if (holiday is null)
             throw new ValidationException("Original holiday request not found");
-
+        
+        // 5. Original holiday must still be Approved
         if (holiday.Status != HolidayRequest.Approved)
-            throw new ValidationException("Only approved holidays can be canceled");
-
+            throw new ValidationException("Only approved holidays can be cancelled");
+        
+        // 6. Cancellation must be approved before holiday begins
         if (holiday.StartDate <= Today())
             throw new ValidationException("Cancellation cannot be approved after the holiday begins");
-
+        
+        // 7. Prevent duplicate approved cancellations
         bool alreadyCancelled = db.HolidayCancellationRequests
             .Any(c =>
                 c.HolidayRequestId == holiday.HolidayRequestId &&
@@ -180,7 +187,8 @@ public class HolidayCancellationService(MyDatabaseConnection db)
 
         if (alreadyCancelled)
             throw new ValidationException("Holiday cancellation has already been approved");
-
+        
+        // 8. Retrieve original deduction entries
         var deductions = db.HolidayAccountEntries
             .Where(e =>
                 e.ReferenceId == holiday.HolidayRequestId &&
@@ -189,13 +197,15 @@ public class HolidayCancellationService(MyDatabaseConnection db)
 
         if (deductions.Count == 0)
             throw new ValidationException("No holiday deductions found to reverse");
-
+        
+        // 9. Verify original deductions are complete and valid
         if (deductions.Any(e => e.Hours >= 0m) ||
             deductions.Sum(e => e.Hours) != -holiday.RequestedHours)
         {
             throw new ValidationException("Original holiday deductions are inconsistent");
         }
-
+        
+        // 10. Create matching positive reversal entries
         foreach (var deduction in deductions)
         {
             var reversal = new HolidayAccountEntry
@@ -208,13 +218,16 @@ public class HolidayCancellationService(MyDatabaseConnection db)
                 ReferenceId = cancellation.HolidayCancellationRequestId,
                 CreatedAtUtc = DateTime.UtcNow
             };
+            
             db.Insert(reversal);
         }
-
+        
+        // 11. Update original holiday
         holiday.Status = HolidayRequest.Cancelled;
 
         db.Update(holiday);
-
+        
+        // 12. Record Accountant's decision
         cancellation.Status = HolidayCancellationRequest.Approved;
 
         cancellation.ReviewedByUserId = accountantId;
@@ -222,8 +235,10 @@ public class HolidayCancellationService(MyDatabaseConnection db)
         cancellation.ReviewComment = dto.ReviewComment?.Trim();
 
         db.Update(cancellation);
+        
+        // 13. Commit all changes
         transaction.Commit();
-        ;
+        
         return new HolidayCancellationRequestDto(cancellation);
     }
 }

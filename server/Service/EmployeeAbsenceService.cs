@@ -16,13 +16,15 @@ public class EmployeeAbsenceService(
         string accountantId,
         CreateEmployeeAbsenceRequestDto dto)
     {
+        // Validate Accountant
         if (!db.Users.Any(u =>
                 u.UserId == accountantId &&
                 u.Role == UserRoles.Accountant))
         {
-            throw new ValidationException("Account not found");
+            throw new ValidationException("Accountant not found");
         }
 
+        // Validate employee
         if (!db.Users.Any(u =>
                 u.UserId == userId &&
                 u.Role == UserRoles.Employee))
@@ -30,13 +32,15 @@ public class EmployeeAbsenceService(
             throw new ValidationException("Employee not found");
         }
 
+        // Validate dates
         if (dto.StartDate == default ||
             dto.EndDate == default ||
             dto.EndDate < dto.StartDate)
         {
-            throw new ValidationException("Invalid absence range");
+            throw new ValidationException("Invalid absence date range");
         }
 
+        // Validate absence type
         if (dto.AbsenceType is not (
             EmployeeAbsence.SickPaid or
             EmployeeAbsence.UnpaidLeave or
@@ -45,24 +49,26 @@ public class EmployeeAbsenceService(
             throw new ValidationException("Invalid absence type");
         }
 
+        // Validate partial-day absences
         if (dto.AbsentHours.HasValue)
         {
             if (dto.StartDate != dto.EndDate)
                 throw new ValidationException("Partial-hour absences must cover one date");
 
-            decimal scheduleHours =
-                workingScheduleService.GetScheduledHoursForDate(
-                    userId,
-                    dto.StartDate);
+            decimal scheduledHours = workingScheduleService.GetScheduledHoursForDate(
+                userId,
+                dto.StartDate);
 
             if (dto.AbsentHours.Value <= 0m ||
-                dto.AbsentHours.Value > scheduleHours)
+                dto.AbsentHours.Value > scheduledHours)
             {
-                throw new ValidationException("Absent hours must be greater than zero " +
-                                              "and cannot exceed scheduled hours");
+                throw new ValidationException(
+                    "Absent hours must be greater than zero " +
+                    "and cannot exceed scheduled hours");
             }
         }
 
+        // Prevent overlapping absence records
         bool overlaps = db.EmployeeAbsences.Any(a =>
             a.UserId == userId &&
             a.StartDate <= dto.EndDate &&
@@ -71,17 +77,21 @@ public class EmployeeAbsenceService(
         if (overlaps)
             throw new ValidationException("An absence already exists for these dates");
 
-        bool accrualElegible = dto.AbsenceType == EmployeeAbsence.SickPaid;
+        // Determine accrual eligibility
+        bool accrualEligible = dto.AbsenceType == EmployeeAbsence.SickPaid;
 
         var absence = new EmployeeAbsence
         {
             EmployeeAbsenceId = Guid.NewGuid().ToString(),
             UserId = userId,
             AbsenceType = dto.AbsenceType,
+
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
+
             AbsentHours = dto.AbsentHours,
-            AccrualEligible = accrualElegible,
+
+            AccrualEligible = accrualEligible,
             Comment = dto.Comment?.Trim(),
             RecordedByUserId = accountantId,
             CreatedAtUtc = DateTime.UtcNow
@@ -109,4 +119,4 @@ public class EmployeeAbsenceService(
             .Select(a => new EmployeeAbsenceDto(a))
             .ToList();
     }
-} 
+}

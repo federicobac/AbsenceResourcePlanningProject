@@ -54,14 +54,13 @@ public class HolidayAccountController(
     {
         return accrualService.PostCompletedMonth(userId, monthStart);
     }
-    
+
     [Authorize(Roles = UserRoles.Employee)]
     [HttpGet("overview/me")]
     public ActionResult<HolidayBalanceOverviewDto> GetMyOverview(
         [FromQuery] DateOnly? projectionDate = null)
     {
-        var userId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (userId is null)
             return Unauthorized();
@@ -70,7 +69,7 @@ public class HolidayAccountController(
             userId,
             projectionDate));
     }
-    
+
     [Authorize(Roles = UserRoles.Admin + "," + UserRoles.Accountant)]
     [HttpGet("overview/user/{userId}")]
     public ActionResult<HolidayBalanceOverviewDto> GetEmployeeOverview(

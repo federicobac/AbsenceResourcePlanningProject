@@ -161,8 +161,12 @@ public class HolidayAccountService(
         string accountType,
         DateOnly date)
     {
-        if (!db.Users.Any(u => u.UserId == userId && u.Role == UserRoles.Employee))
-        { throw new ValidationException("Employee not found"); }
+        if (!db.Users.Any(u =>
+                u.UserId == userId &&
+                u.Role == UserRoles.Employee))
+        {
+            throw new ValidationException("Employee not found");
+        }
 
         if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
         { throw new ValidationException("Invalid holiday account type"); }

@@ -14,8 +14,7 @@ public class AccountantHolidayTransferController(
     HolidayTransferService service) : ControllerBase
 {
     [HttpGet("pending")]
-    public ActionResult<List<HolidayTransferRequestDto>>
-        GetPendingTransfers()
+    public ActionResult<List<HolidayTransferRequestDto>> GetPendingTransfers()
     {
         return Ok(service.GetPendingTransfers());
     }
@@ -25,8 +24,7 @@ public class AccountantHolidayTransferController(
         string transferId,
         RejectHolidayTransferRequestDto dto)
     {
-        var accountantId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var accountantId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (accountantId is null)
             return Unauthorized();
@@ -42,8 +40,7 @@ public class AccountantHolidayTransferController(
         string transferId,
         ApproveHolidayTransferRequestDto dto)
     {
-        var accountantId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var accountantId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (accountantId is null)
             return Unauthorized();

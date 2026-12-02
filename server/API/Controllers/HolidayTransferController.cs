@@ -17,8 +17,7 @@ public class HolidayTransferController(
     public ActionResult<HolidayTransferPreviewDto> PreviewTransfer(
         string sourceAccountId)
     {
-        var userId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (userId is null)
             return Unauthorized();
@@ -32,8 +31,7 @@ public class HolidayTransferController(
     public ActionResult<HolidayTransferRequestDto> SubmitTransfer(
         CreateHolidayTransferRequestRequestDto dto)
     {
-        var userId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (userId is null)
             return Unauthorized();
@@ -46,8 +44,7 @@ public class HolidayTransferController(
     [HttpGet("me")]
     public ActionResult<List<HolidayTransferRequestDto>> GetMyTransfers()
     {
-        var userId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (userId is null)
             return Unauthorized();

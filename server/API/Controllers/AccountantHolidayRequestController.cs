@@ -25,8 +25,7 @@ public class AccountantHolidayRequestController(
         string requestId,
         RejectHolidayRequestRequestDto dto)
     {
-        var accountantId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var accountantId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (accountantId is null)
             return Unauthorized();
@@ -42,8 +41,7 @@ public class AccountantHolidayRequestController(
         string requestId,
         ApproveHolidayRequestRequestDto dto)
     {
-        var accountantId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var accountantId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (accountantId is null)
             return Unauthorized();
@@ -53,13 +51,13 @@ public class AccountantHolidayRequestController(
             accountantId,
             dto));
     }
-
+    
     [HttpGet("cancellations/pending")]
     public ActionResult<List<HolidayCancellationRequestDto>> GetPendingCancellations()
     {
         return Ok(cancellationService.GetPendingCancellations());
     }
-
+    
     [HttpPost("cancellations/{cancellationId}/reject")]
     public ActionResult<HolidayCancellationRequestDto> RejectCancellation(
         string cancellationId,
@@ -75,7 +73,7 @@ public class AccountantHolidayRequestController(
             accountantId,
             dto));
     }
-
+    
     [HttpPost("cancellations/{cancellationId}/approve")]
     public ActionResult<HolidayCancellationRequestDto> ApproveCancellation(
         string cancellationId,

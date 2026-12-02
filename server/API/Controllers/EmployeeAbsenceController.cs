@@ -18,8 +18,7 @@ public class EmployeeAbsenceController(
         string userId,
         CreateEmployeeAbsenceRequestDto dto)
     {
-        var accountantId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        var accountantId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (accountantId is null)
             return Unauthorized();

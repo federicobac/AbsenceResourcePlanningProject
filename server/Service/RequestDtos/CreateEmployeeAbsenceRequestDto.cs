@@ -3,8 +3,7 @@ using Infra;
 
 namespace Service.RequestDtos;
 
-[Facet(
-    sourceType: typeof(EmployeeAbsence),
+[Facet(sourceType: typeof(EmployeeAbsence),
     exclude:
     [
         nameof(EmployeeAbsence.EmployeeAbsenceId),

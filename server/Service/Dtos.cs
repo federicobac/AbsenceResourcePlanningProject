@@ -75,10 +75,11 @@ public record HolidayFundingPreviewDto(
     decimal DebtLimitHours,
     List<HolidayDebtRecoveryDto> Recoveries
 );
-[Facet(sourceType: typeof(HolidayCancellationRequest))]
+
+[Facet(sourceType:typeof(HolidayCancellationRequest))]
 public partial class HolidayCancellationRequestDto;
 
-[Facet(sourceType: typeof(HolidayTransferRequest))]
+[Facet(sourceType:typeof(HolidayTransferRequest))]
 public partial class HolidayTransferRequestDto;
 
 public record HolidayTransferPreviewDto(
@@ -87,9 +88,10 @@ public record HolidayTransferPreviewDto(
     DateOnly TransferDeadline,
     decimal ProjectedRemainingHours,
     decimal MaximumTransferableHours,
-    bool TransfersAllowed);
-    
-    [Facet(sourceType: typeof(EmployeeAbsence))]
+    bool TransfersAllowed
+);
+
+[Facet(sourceType:typeof(EmployeeAbsence))]
 public partial class EmployeeAbsenceDto;
 
 public record HolidayBalanceTypeOverviewDto(
