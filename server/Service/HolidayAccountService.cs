@@ -22,7 +22,7 @@ public class HolidayAccountService(
         return start;
     }
 
-    public static DateOnly GetNextDate(DateOnly date, int month, int day)
+    private static DateOnly GetNextDate(DateOnly date, int month, int day)
     {
         var result = new DateOnly(date.Year, month, day);
 

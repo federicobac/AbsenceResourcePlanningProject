@@ -16,7 +16,7 @@ public class HolidayRequestService(
     HolidayAccountService holidayAccountService,
     UserRoleValidator userRoleValidator)
 {
-    public static void ValidateDates(DateOnly startDate, DateOnly endDate)
+    private static void ValidateDates(DateOnly startDate, DateOnly endDate)
     {
         if (startDate == default || endDate == default) 
             throw new ValidationException("Start and end dates are required");
