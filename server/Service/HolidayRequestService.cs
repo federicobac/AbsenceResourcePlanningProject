@@ -2,7 +2,6 @@
 using Infra;
 using LinqToDB;
 using Service.RequestDtos;
-using Service.Security;
 using Service.Utils;
 
 namespace Service;
@@ -19,7 +18,7 @@ public class HolidayRequestService(
 { 
     
 
-    public static void ValidateDates(DateOnly startDate, DateOnly endDate)
+    private static void ValidateDates(DateOnly startDate, DateOnly endDate)
     {
         if (startDate == default || endDate == default) 
             throw new ValidationException("Start and end dates are required");

@@ -1,7 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Infra;
 using LinqToDB;
-using Service.Security;
 using Service.Utils;
 
 namespace Service;
@@ -93,12 +92,8 @@ public class HolidayAccrualService(
             throw new ValidationException("Month must begin on the first day");
         
         var monthEnd = monthStart.AddMonths(1).AddDays(-1);
-        
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-        
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
-        
-        var today = DateOnly.FromDateTime(danishTime);
+
+        var today = DanishDate.Today();
         
         if (monthEnd >= today)
             throw new ValidationException("Only completed months can be posted");
