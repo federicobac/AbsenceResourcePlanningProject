@@ -186,7 +186,7 @@ public class HolidayRequestService(
             // are included by HolidayBalanceProjectionService
             bool posted = db.HolidayAccountEntries.Any(e =>
                 e.ReferenceId == request.HolidayRequestId &&
-                e.EntryType == "DEDUCTION");
+                e.EntryType == HolidayAccountEntry.Deduction);
 
             if (posted)
                 continue;
@@ -309,7 +309,7 @@ public class HolidayRequestService(
                  on entry.HolidayAccountId equals account.HolidayAccountId
              where account.UserId == userId
                    && account.AccountType == dto.AccountType
-                   && entry.EntryType == "DEDUCTION"
+                   && entry.EntryType == HolidayAccountEntry.Deduction
                    && entry.EffectiveDate >= dto.StartDate
                    && entry.EffectiveDate <= horizon
              select entry.EffectiveDate)
@@ -584,7 +584,7 @@ public class HolidayRequestService(
         // 4. Prevent duplicate ledger posting
         if (db.HolidayAccountEntries.Any(e =>
                 e.ReferenceId == request.HolidayRequestId &&
-                e.EntryType == "DEDUCTION"))
+                e.EntryType == HolidayAccountEntry.Deduction))
         {
             throw new ValidationException("Holiday deductions have already been recorded");
         }
@@ -664,7 +664,7 @@ public class HolidayRequestService(
                 HolidayAccountEntryId = Guid.NewGuid().ToString(),
                 HolidayAccountId = accountId,
                 EffectiveDate = deduction.Date,
-                EntryType = "DEDUCTION",
+                EntryType = HolidayAccountEntry.Deduction,
                 Hours = -deduction.Hours,
                 ReferenceId = request.HolidayRequestId,
                 CreatedAtUtc = DateTime.UtcNow

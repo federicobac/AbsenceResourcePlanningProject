@@ -413,8 +413,8 @@ public class HolidayTransferService(
         // 5. Prevent duplicate ledger posting
         if (db.HolidayAccountEntries.Any(e =>
                 e.ReferenceId == transferId &&
-                (e.EntryType == "TRANSFER_OUT" ||
-                 e.EntryType == "TRANSFER_IN")))
+                (e.EntryType == HolidayAccountEntry.TransferOut ||
+                 e.EntryType == HolidayAccountEntry.TransferIn)))
         {
             throw new ValidationException("Holiday transfer ledger entries already exist");
         }
@@ -471,7 +471,7 @@ public class HolidayTransferService(
             HolidayAccountEntryId = Guid.NewGuid().ToString(),
             HolidayAccountId = source.HolidayAccountId,
             EffectiveDate = sourceEffectiveDate,
-            EntryType = "TRANSFER_OUT",
+            EntryType = HolidayAccountEntry.TransferOut,
             Hours = -transfer.RequestedHours,
             ReferenceId = transfer.HolidayTransferRequestId,
             CreatedAtUtc = DateTime.UtcNow
@@ -483,7 +483,7 @@ public class HolidayTransferService(
             HolidayAccountEntryId = Guid.NewGuid().ToString(),
             HolidayAccountId = destination.HolidayAccountId,
             EffectiveDate = destinationEffectiveDate,
-            EntryType = "TRANSFER_IN",
+            EntryType = HolidayAccountEntry.TransferIn,
             Hours = transfer.RequestedHours,
             ReferenceId = transfer.HolidayTransferRequestId,
             CreatedAtUtc = DateTime.UtcNow
