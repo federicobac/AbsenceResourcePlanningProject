@@ -2,6 +2,7 @@
 using Infra;
 using LinqToDB;
 using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
@@ -10,7 +11,8 @@ public class HolidayAccrualService(
     WorkingScheduleService workingScheduleService,
     GlobalRuleSetService globalRuleSetService,
     RulePresetService rulePresetService,
-    HolidayAccountService holidayAccountService)
+    HolidayAccountService holidayAccountService,
+    UserRoleValidator userRoleValidator)
 {
     private decimal CalculateBaseDailyAccrual(
         string userId, 
@@ -119,10 +121,7 @@ public class HolidayAccrualService(
         if (monthEnd >= today)
             throw new ValidationException("Only completed months can be posted");
         
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-            throw new ValidationException("Employee not found");
+        userRoleValidator.EnsureEmployee(userId);
         
         var firstSchedule = db.WorkingSchedules
             .Where(s => s.UserId == userId)

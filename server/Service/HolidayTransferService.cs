@@ -13,7 +13,8 @@ public class HolidayTransferService(
     HolidayBalanceProjectionService projectionService,
     HolidayAccrualService accrualService,
     WorkingScheduleService workingScheduleService,
-    HolidayAccountService holidayAccountService)
+    HolidayAccountService holidayAccountService,
+    UserRoleValidator userRoleValidator)
 { 
     private decimal GetAverageWeeklyHours(
         HolidayAccount account,
@@ -117,12 +118,7 @@ public class HolidayTransferService(
         string? excludedTransferId = null)
     {
         // 1. Validate employee
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-        {
-            throw new ValidationException("Employee not found");
-        }
+        userRoleValidator.EnsureEmployee(userId);
         
         // 2. Retrieve source account
         var account = db.HolidayAccounts
@@ -323,15 +319,6 @@ public class HolidayTransferService(
             .ToList();
     }
     
-    private void ValidateAccountant(string accountantId)
-    {
-        if (!db.Users.Any(u =>
-                u.UserId == accountantId &&
-                u.Role == UserRoles.Accountant))
-        {
-            throw new ValidationException("Accountant not found");
-        }
-    }
     
     public HolidayTransferRequestDto RejectTransfer(
         string transferId,
@@ -340,7 +327,7 @@ public class HolidayTransferService(
     {
         using var transaction = db.BeginTransaction();
         
-        ValidateAccountant(accountantId);
+        userRoleValidator.EnsureAccountant(accountantId);
         
         var transfer = db.HolidayTransferRequests
             .FirstOrDefault(t => t.HolidayTransferRequestId == transferId);
@@ -405,7 +392,7 @@ public class HolidayTransferService(
         using var transaction = db.BeginTransaction();
 
         // 1. Validate Accountant
-        ValidateAccountant(accountantId);
+        userRoleValidator.EnsureAccountant(accountantId);
 
         // 2. Verify written agreement reference
         if (string.IsNullOrWhiteSpace(dto.WrittenAgreementReference))

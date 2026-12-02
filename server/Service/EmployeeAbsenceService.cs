@@ -3,34 +3,23 @@ using Infra;
 using LinqToDB;
 using Service.RequestDtos;
 using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
 public class EmployeeAbsenceService(
     MyDatabaseConnection db,
     WorkingScheduleService workingScheduleService,
-    HolidayAccrualService holidayAccrualService)
+    HolidayAccrualService holidayAccrualService,
+    UserRoleValidator userRoleValidator) 
 {
     public EmployeeAbsenceDto RecordAbsence(
         string userId,
         string accountantId,
         CreateEmployeeAbsenceRequestDto dto)
     {
-        // Validate Accountant
-        if (!db.Users.Any(u =>
-                u.UserId == accountantId &&
-                u.Role == UserRoles.Accountant))
-        {
-            throw new ValidationException("Accountant not found");
-        }
-
-        // Validate employee
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-        {
-            throw new ValidationException("Employee not found");
-        }
+        userRoleValidator.EnsureAccountant(accountantId);
+        userRoleValidator.EnsureEmployee(userId);
 
         // Validate dates
         if (dto.StartDate == default ||

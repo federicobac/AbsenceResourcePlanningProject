@@ -7,7 +7,9 @@ using Service.Utils;
 
 namespace Service;
 
-public class HolidayCancellationService(MyDatabaseConnection db)
+public class HolidayCancellationService(
+    MyDatabaseConnection db,
+    UserRoleValidator userRoleValidator)
 {
     public HolidayCancellationRequestDto CreateCancellationRequest(
         string userId,
@@ -91,16 +93,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
             .Select(c => new HolidayCancellationRequestDto(c))
             .ToList();
     }
-
-    private void ValidateAccountant(string accountantId)
-    {
-        if (!db.Users.Any(u =>
-                u.UserId == accountantId &&
-                u.Role == UserRoles.Accountant))
-        {
-            throw new ValidationException("Accountant not found");
-        }
-    }
+    
 
     public HolidayCancellationRequestDto RejectCancellation(
         string cancellationId,
@@ -109,7 +102,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
     {
         using var transaction = db.BeginTransaction();
         
-        ValidateAccountant(accountantId);
+        userRoleValidator.EnsureAccountant(accountantId);
         
         var cancellation = db.HolidayCancellationRequests
             .FirstOrDefault(c => c.HolidayCancellationRequestId == cancellationId);
@@ -141,7 +134,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
         using var transaction = db.BeginTransaction();
         
         // 1. Validate Accountant
-        ValidateAccountant(accountantId);
+        userRoleValidator.EnsureAccountant(accountantId);
         
         // 2. Retrieve cancellation request
         var cancellation = db.HolidayCancellationRequests

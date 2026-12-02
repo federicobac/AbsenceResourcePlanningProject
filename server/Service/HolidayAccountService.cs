@@ -2,13 +2,15 @@
 using Infra;
 using LinqToDB;
 using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
 public class HolidayAccountService(
     MyDatabaseConnection db,
     GlobalRuleSetService globalRuleSetService,
-    RulePresetService rulePresetService)
+    RulePresetService rulePresetService,
+    UserRoleValidator userRoleValidator)
 {
     private static DateOnly GetPeriodStart(DateOnly date, int startMonth, int startDay)
     {
@@ -161,12 +163,7 @@ public class HolidayAccountService(
         string accountType,
         DateOnly date)
     {
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-        {
-            throw new ValidationException("Employee not found");
-        }
+        userRoleValidator.EnsureEmployee(userId);
 
         if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
         { throw new ValidationException("Invalid holiday account type"); }
@@ -194,10 +191,7 @@ public class HolidayAccountService(
 
     public List<HolidayAccount> GetProjectionAccounts(string userId, DateOnly targetDate)
     {
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-            throw new ValidationException("Employee not found");
+        userRoleValidator.EnsureEmployee(userId);
 
         var accounts = db.HolidayAccounts
             .Where(a => a.UserId == userId)
