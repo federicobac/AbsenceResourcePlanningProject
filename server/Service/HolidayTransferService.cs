@@ -359,7 +359,7 @@ public class HolidayTransferService(
         if (transfer.Status != HolidayTransferRequest.Pending)
             throw new ValidationException("Only pending holiday transfers can be rejected");
 
-        transfer.Status = HolidayCancellationRequest.Rejected;
+        transfer.Status = HolidayTransferRequest.Rejected;
 
         transfer.ReviewedByUserId = accountantId;
         transfer.ReviewedAtUtc = DateTime.UtcNow;
