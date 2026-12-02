@@ -17,8 +17,7 @@ public class HolidayBalanceProjectionService(
         if (date == default)
             throw new ValidationException("Projection date is required");
 
-        if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
-            throw new ValidationException("Invalid holiday account type");
+        HolidayAccountTypeValidator.EnsureValid(accountType);
 
         var accounts = holidayAccountService
             .GetProjectionAccounts(userId, date)

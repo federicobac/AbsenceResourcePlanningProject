@@ -19,8 +19,7 @@ public class HolidayAccrualService(
         string accountType, 
         DateOnly date)
     {
-        if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
-            throw new ValidationException("Invalid holiday account type");
+        HolidayAccountTypeValidator.EnsureValid(accountType);
 
         var rules = globalRuleSetService
             .GetApplicableRulesSet(date);
