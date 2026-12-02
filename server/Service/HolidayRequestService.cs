@@ -3,6 +3,7 @@ using Infra;
 using LinqToDB;
 using Service.RequestDtos;
 using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
@@ -15,15 +16,6 @@ public class HolidayRequestService(
     HolidayDateService holidayDateService,
     HolidayAccountService holidayAccountService)
 { 
-    private static DateOnly Today()
-    {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
-
-        return DateOnly.FromDateTime(danishTime);
-    }
-    
     private static void ValidateAccountType(string accountType)
     {
         if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
@@ -40,7 +32,7 @@ public class HolidayRequestService(
         if (endDate < startDate)
             throw new ValidationException("End date cannot be before start date");
 
-        if (startDate < Today())
+        if (startDate < DanishDate.Today())
             throw new ValidationException("Holiday requests cannot start in the past");
     }
 

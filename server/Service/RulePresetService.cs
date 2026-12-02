@@ -2,23 +2,15 @@
 using Infra;
 using LinqToDB;
 using Service.RequestDtos;
+using Service.Utils;
 
 namespace Service;
 
 public class RulePresetService(MyDatabaseConnection db)
 {
-    private static DateOnly Today()
-    {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
-
-        return DateOnly.FromDateTime(danishTime);
-    }
-
     private static void EnsureScheduled(RulePresetPeriod period)
     {
-        if (period.ValidFrom <= Today())
+        if (period.ValidFrom <= DanishDate.Today())
             throw new ValidationException(
                 "This preset period is already active or historical " +
                 "and cannot be modified or deleted.");
@@ -67,7 +59,7 @@ public class RulePresetService(MyDatabaseConnection db)
     public RulePresetPeriodDto CreatePresetPeriod(
         CreateRulePresetPeriodRequestDto dto)
     {
-        if (dto.ValidFrom < Today())
+        if (dto.ValidFrom < DanishDate.Today())
             throw new ValidationException("A preset cannot start in the past");
 
         ValidatePreset(dto.RulePresetCode);
@@ -77,7 +69,7 @@ public class RulePresetService(MyDatabaseConnection db)
             .ToList();
 
         // Only one future selection is allowed
-        if (periods.Any(p => p.ValidFrom > Today()))
+        if (periods.Any(p => p.ValidFrom > DanishDate.Today()))
             throw new ValidationException(
                 "A future preset change is already scheduled. " +
                 "Update or delete it before creating another.");
@@ -123,7 +115,7 @@ public class RulePresetService(MyDatabaseConnection db)
 
         EnsureScheduled(period);
 
-        if (dto.ValidFrom < Today())
+        if (dto.ValidFrom < DanishDate.Today())
             throw new ValidationException("A preset cannot start in the past");
 
         ValidatePreset(dto.RulePresetCode);

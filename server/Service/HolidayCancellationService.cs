@@ -3,20 +3,12 @@ using Infra;
 using LinqToDB;
 using Service.RequestDtos;
 using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
 public class HolidayCancellationService(MyDatabaseConnection db)
 {
-    private static DateOnly Today()
-    {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
-
-        return DateOnly.FromDateTime(danishTime);
-    }
-
     public HolidayCancellationRequestDto CreateCancellationRequest(
         string userId,
         string holidayRequestId,
@@ -38,7 +30,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
             throw new ValidationException("Only approved holidays can be cancelled");
 
         // 3. The holiday must not have started
-        if (holiday.StartDate <= Today())
+        if (holiday.StartDate <= DanishDate.Today())
             throw new ValidationException("Cancellation must be requested before the holiday begins");
 
         // 4. Prevent duplicate cancellation requests
@@ -176,7 +168,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
             throw new ValidationException("Only approved holidays can be cancelled");
         
         // 6. Cancellation must be approved before holiday begins
-        if (holiday.StartDate <= Today())
+        if (holiday.StartDate <= DanishDate.Today())
             throw new ValidationException("Cancellation cannot be approved after the holiday begins");
         
         // 7. Prevent duplicate approved cancellations
