@@ -27,6 +27,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<HolidayRequestService>();
         services.AddScoped<HolidayAccrualService>();
         services.AddScoped<HolidayBalanceProjectionService>();
+        services.AddScoped<HolidayCancellationService>();
+        services.AddScoped<HolidayTransferService>();
+        services.AddScoped<EmployeeAbsenceService>();
+        services.AddScoped<HolidayCalendarService>();
 
         return services;
     }

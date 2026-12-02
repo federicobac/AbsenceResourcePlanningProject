@@ -12,7 +12,8 @@ namespace API.Controllers;
 [Authorize(Roles = UserRoles.Employee)]
 public class HolidayRequestController(
     HolidayRequestService service,
-    HolidayBalanceProjectionService projectionService) : ControllerBase
+    HolidayBalanceProjectionService projectionService,
+    HolidayCancellationService cancellationService) : ControllerBase
 {
     [HttpPost("preview")]
     public ActionResult<HolidayDeductionPreviewDto> PreviewRequest(CreateHolidayRequestRequestDto dto)
@@ -72,5 +73,32 @@ public class HolidayRequestController(
             return Unauthorized();
         
         return Ok(service.GetMyRequests(userId));
+    }
+
+    [HttpPost("{requestId}/cancellation")]
+    public ActionResult<HolidayCancellationRequestDto> RequestCancellation(
+        string requestId,
+        CreateHolidayCancellationRequestRequestDto dto)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (userId is null)
+            return Unauthorized();
+
+        return Ok(cancellationService.CreateCancellationRequest(
+            userId,
+            requestId,
+            dto));
+    }
+
+    [HttpGet("cancellations/me")]
+    public ActionResult<List<HolidayCancellationRequestDto>> GetMyCancellations()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (userId is null)
+            return Unauthorized();
+
+        return Ok(cancellationService.GetMyCancellations(userId));
     }
 }

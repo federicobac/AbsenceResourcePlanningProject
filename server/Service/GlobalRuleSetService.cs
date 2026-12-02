@@ -56,7 +56,7 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
             throw new ValidationException("Invalid number of main holiday days");
         
         if (ruleSet.SixthWeekAnnualHours <= 0)
-            throw new ValidationException("Sixth-week annal hours must be greater than zero");
+            throw new ValidationException("Sixth-week annual hours must be greater than zero");
         
         if (ruleSet.MaxStatutoryDebtDays < 0)
             throw new ValidationException("Maximum statutory debt cannot be negative");
@@ -190,6 +190,8 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
             SixthWeekUsageEndDay = dto.SixthWeekUsageEndDay,
 
             MaxStatutoryDebtDays = dto.MaxStatutoryDebtDays,
+            
+            HolidayTransfersAllowed = dto.HolidayTransfersAllowed,
 
             FifthWeekTransferDeadlineMonth = dto.FifthWeekTransferDeadlineMonth,
             FifthWeekTransferDeadlineDay = dto.FifthWeekTransferDeadlineDay,
@@ -276,6 +278,8 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
         ruleSet.SixthWeekUsageEndDay = dto.SixthWeekUsageEndDay;
 
         ruleSet.MaxStatutoryDebtDays = dto.MaxStatutoryDebtDays;
+        
+        ruleSet.HolidayTransfersAllowed = dto.HolidayTransfersAllowed;
 
         ruleSet.FifthWeekTransferDeadlineMonth = dto.FifthWeekTransferDeadlineMonth;
         ruleSet.FifthWeekTransferDeadlineDay = dto.FifthWeekTransferDeadlineDay;

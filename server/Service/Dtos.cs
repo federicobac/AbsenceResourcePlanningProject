@@ -75,3 +75,52 @@ public record HolidayFundingPreviewDto(
     decimal DebtLimitHours,
     List<HolidayDebtRecoveryDto> Recoveries
 );
+
+[Facet(sourceType:typeof(HolidayCancellationRequest))]
+public partial class HolidayCancellationRequestDto;
+
+[Facet(sourceType:typeof(HolidayTransferRequest))]
+public partial class HolidayTransferRequestDto;
+
+public record HolidayTransferPreviewDto(
+    string SourceHolidayAccountId,
+    string AccountType,
+    DateOnly TransferDeadline,
+    decimal ProjectedRemainingHours,
+    decimal MaximumTransferableHours,
+    bool TransfersAllowed
+);
+
+[Facet(sourceType:typeof(EmployeeAbsence))]
+public partial class EmployeeAbsenceDto;
+
+public record HolidayBalanceTypeOverviewDto(
+    string AccountType,
+    decimal AvailableTodayHours,
+    decimal EarnedNotYetUsableHours,
+    decimal ApprovedFutureHolidayHours,
+    decimal ProjectedBalanceHours,
+    List<ProjectedHolidayAccountDto> CurrentAccounts,
+    List<ProjectedHolidayAccountDto> ProjectedAccounts
+);
+
+public record HolidayBalanceOverviewDto(
+    string UserId,
+    DateOnly AsOfDate,
+    DateOnly ProjectionDate,
+    List<HolidayBalanceTypeOverviewDto> Balances
+);
+
+public record EmployeeHolidayCalendarEntryDto(
+    string UserId,
+    string Username,
+    DateOnly StartDate,
+    DateOnly EndDate
+);
+
+public record SharedHolidayCalendarDto(
+    DateOnly StartDate,
+    DateOnly EndDate,
+    List<EmployeeHolidayCalendarEntryDto> ApprovedHolidays,
+    List<HolidayDateDto> NonWorkingDays
+);
