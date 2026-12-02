@@ -2,7 +2,6 @@
 using Infra;
 using LinqToDB;
 using Service.RequestDtos;
-using Service.Security;
 using Service.Utils;
 
 namespace Service;
@@ -48,7 +47,7 @@ public class HolidayCancellationService(
         bool hasDeductions = db.HolidayAccountEntries
             .Any(e =>
                 e.ReferenceId == holidayRequestId &&
-                e.EntryType == "DEDUCTION");
+                e.EntryType == HolidayAccountEntry.Deduction);
 
         if (!hasDeductions)
             throw new ValidationException("The approved holiday has no recorded deductions");
@@ -176,7 +175,7 @@ public class HolidayCancellationService(
         var deductions = db.HolidayAccountEntries
             .Where(e =>
                 e.ReferenceId == holiday.HolidayRequestId &&
-                e.EntryType == "DEDUCTION")
+                e.EntryType == HolidayAccountEntry.Deduction)
             .ToList();
 
         if (deductions.Count == 0)
@@ -197,7 +196,7 @@ public class HolidayCancellationService(
                 HolidayAccountEntryId = Guid.NewGuid().ToString(),
                 HolidayAccountId = deduction.HolidayAccountId,
                 EffectiveDate = deduction.EffectiveDate,
-                EntryType = "REVERSAL",
+                EntryType = HolidayAccountEntry.Reversal,
                 Hours = -deduction.Hours,
                 ReferenceId = cancellation.HolidayCancellationRequestId,
                 CreatedAtUtc = DateTime.UtcNow

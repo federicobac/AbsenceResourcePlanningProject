@@ -46,8 +46,8 @@ public class HolidayBalanceProjectionService(
                 otherEntries = db.HolidayAccountEntries
                     .Where(e =>
                         e.HolidayAccountId == account.HolidayAccountId &&
-                        e.EntryType != "ACCRUAL" &&
-                        e.EntryType != "ACCRUAL_ADJUSTMENT" &&
+                        e.EntryType != HolidayAccountEntry.Accrual &&
+                        e.EntryType != HolidayAccountEntry.AccrualAdjustment &&
                         e.EffectiveDate <= date)
                     .Select(e => e.Hours)
                     .ToList()
@@ -132,8 +132,8 @@ public class HolidayBalanceProjectionService(
                     accountIds.Contains(e.HolidayAccountId) &&
                     e.EffectiveDate > today &&
                     e.EffectiveDate <= targetDate &&
-                    (e.EntryType == "DEDUCTION" ||
-                     e.EntryType == "REVERSAL"))
+                    (e.EntryType == HolidayAccountEntry.Deduction ||
+                     e.EntryType == HolidayAccountEntry.Reversal))
                 .Select(e => e.Hours)
                 .ToList()
                 .Sum();

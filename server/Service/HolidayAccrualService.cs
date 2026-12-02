@@ -1,7 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Infra;
 using LinqToDB;
-using Service.Security;
 using Service.Utils;
 
 namespace Service;
@@ -185,7 +184,7 @@ public class HolidayAccrualService(
         {
             bool alreadyPosted = db.HolidayAccountEntries.Any(e =>
                 e.HolidayAccountId == accountId &&
-                e.EntryType == "ACCRUAL" &&
+                e.EntryType == HolidayAccountEntry.Accrual &&
                 e.ReferenceId == reference);
             
             if (alreadyPosted)
@@ -196,7 +195,7 @@ public class HolidayAccrualService(
                 HolidayAccountEntryId = Guid.NewGuid().ToString(),
                 HolidayAccountId = accountId,
                 EffectiveDate = value.LastDate,
-                EntryType = "ACCRUAL",
+                EntryType = HolidayAccountEntry.Accrual,
                 Hours = value.Hours,
                 ReferenceId = reference,
                 CreatedAtUtc = DateTime.UtcNow,
@@ -297,7 +296,7 @@ public class HolidayAccrualService(
                 var postedAccrual = db.HolidayAccountEntries
                     .FirstOrDefault(e =>
                         e.HolidayAccountId == account.HolidayAccountId &&
-                        e.EntryType == "ACCRUAL" &&
+                        e.EntryType == HolidayAccountEntry.Accrual &&
                         e.ReferenceId == accrualReference);
 
                 if (postedAccrual is null)
@@ -307,7 +306,7 @@ public class HolidayAccrualService(
                 bool alreadyAdjusted = db.HolidayAccountEntries
                     .Any(e =>
                         e.HolidayAccountId == account.HolidayAccountId &&
-                        e.EntryType == "ACCRUAL_ADJUSTMENT" &&
+                        e.EntryType == HolidayAccountEntry.AccrualAdjustment &&
                         e.ReferenceId == adjustmentReference);
 
                 if (alreadyAdjusted)
@@ -357,7 +356,7 @@ public class HolidayAccrualService(
                     HolidayAccountEntryId = Guid.NewGuid().ToString(),
                     HolidayAccountId = account.HolidayAccountId,
                     EffectiveDate = postedAccrual.EffectiveDate,
-                    EntryType = "ACCRUAL_ADJUSTMENT",
+                    EntryType = HolidayAccountEntry.AccrualAdjustment,
                     Hours = -reduction,
                     ReferenceId = adjustmentReference,
                     CreatedAtUtc = DateTime.UtcNow
