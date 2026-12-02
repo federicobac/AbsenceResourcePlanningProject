@@ -54,7 +54,7 @@ public class HolidayAccountController(
     {
         return accrualService.PostCompletedMonth(userId, monthStart);
     }
-    
+
     [Authorize(Roles = UserRoles.Employee)]
     [HttpGet("overview/me")]
     public ActionResult<HolidayBalanceOverviewDto> GetMyOverview(
@@ -69,7 +69,7 @@ public class HolidayAccountController(
             userId,
             projectionDate));
     }
-    
+
     [Authorize(Roles = UserRoles.Admin + "," + UserRoles.Accountant)]
     [HttpGet("overview/user/{userId}")]
     public ActionResult<HolidayBalanceOverviewDto> GetEmployeeOverview(

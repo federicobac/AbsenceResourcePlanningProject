@@ -90,7 +90,7 @@ public class HolidayRequestController(
             requestId,
             dto));
     }
-    
+
     [HttpGet("cancellations/me")]
     public ActionResult<List<HolidayCancellationRequestDto>> GetMyCancellations()
     {
@@ -98,7 +98,7 @@ public class HolidayRequestController(
 
         if (userId is null)
             return Unauthorized();
-        
+
         return Ok(cancellationService.GetMyCancellations(userId));
     }
 }
