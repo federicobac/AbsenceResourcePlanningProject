@@ -4,16 +4,16 @@ using Infra;
 namespace Service.RequestDtos;
 
 [Facet(
-    sourceType: typeof(HolidayCancellationRequests),
+    sourceType: typeof(HolidayCancellationRequest),
     exclude:
     [
-        nameof(HolidayCancellationRequests.HolidayCancellationRequestId),
-        nameof(HolidayCancellationRequests.HolidayRequestId),
-        nameof(HolidayCancellationRequests.UserId),
-        nameof(HolidayCancellationRequests.Reason),
-        nameof(HolidayCancellationRequests.Status),
-        nameof(HolidayCancellationRequests.CreatedAtUtc),
-        nameof(HolidayCancellationRequests.ReviewedByUserId),
-        nameof(HolidayCancellationRequests.ReviewedAtUtc)
+        nameof(HolidayCancellationRequest.HolidayCancellationRequestId),
+        nameof(HolidayCancellationRequest.HolidayRequestId),
+        nameof(HolidayCancellationRequest.UserId),
+        nameof(HolidayCancellationRequest.Reason),
+        nameof(HolidayCancellationRequest.Status),
+        nameof(HolidayCancellationRequest.CreatedAtUtc),
+        nameof(HolidayCancellationRequest.ReviewedByUserId),
+        nameof(HolidayCancellationRequest.ReviewedAtUtc)
     ])]
 public partial class ReviewHolidayCancellationRequestDto;

@@ -41,10 +41,10 @@ public class HolidayCancellationService(MyDatabaseConnection db)
         if(holiday.StartDate <= Today())
             throw new ValidationException("Cancellation must be requested before the holiday begins");
 
-        bool alreadyPending = db.HolidayCancellationRequest
+        bool alreadyPending = db.HolidayCancellationRequests
             .Any(c =>
                 c.HolidayRequestId == holidayRequestId &&
-                c.Status == HolidayCancellationRequests.Pending);
+                c.Status == HolidayCancellationRequest.Pending);
         
         if (alreadyPending)
             throw new ValidationException("A cancellation request is already pending");
@@ -57,13 +57,13 @@ public class HolidayCancellationService(MyDatabaseConnection db)
         if (!hasDeduction)
             throw new ValidationException("The approved holiday has no recorded deductions");
 
-        var cancellation = new HolidayCancellationRequests
+        var cancellation = new HolidayCancellationRequest
         {
             HolidayCancellationRequestId = Guid.NewGuid().ToString(),
             HolidayRequestId = holidayRequestId,
             UserId = userId,
             Reason = dto.Reason?.Trim(),
-            Status = HolidayCancellationRequests.Pending,
+            Status = HolidayCancellationRequest.Pending,
             CreatedAtUtc = DateTime.UtcNow,
 
             ReviewedByUserId = null,
@@ -79,7 +79,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
 
     public List<HolidayCancellationRequestDto> GetMyCancellations(string userId)
     {
-        return db.HolidayCancellationRequest
+        return db.HolidayCancellationRequests
             .Where(c => c.UserId == userId)
             .OrderByDescending(c => c.CreatedAtUtc)
             .ToList()
@@ -89,9 +89,9 @@ public class HolidayCancellationService(MyDatabaseConnection db)
 
     public List<HolidayCancellationRequestDto> GetPendingCancellations()
     {
-        return db.HolidayCancellationRequest
+        return db.HolidayCancellationRequests
             .Where(c =>
-                c.Status == HolidayCancellationRequests.Pending)
+                c.Status == HolidayCancellationRequest.Pending)
             .OrderBy(c => c.CreatedAtUtc)
             .ToList()
             .Select(c => new HolidayCancellationRequestDto(c))
@@ -117,17 +117,17 @@ public class HolidayCancellationService(MyDatabaseConnection db)
         
         ValidateAccountant(accountantId);
 
-        var cancellation = db.HolidayCancellationRequest
+        var cancellation = db.HolidayCancellationRequests
             .FirstOrDefault(c =>
                 c.HolidayCancellationRequestId == cancellationId);
 
         if (cancellation is null)
             throw new ValidationException("Cancellation request not found");
 
-        if (cancellation.Status != HolidayCancellationRequests.Pending)
+        if (cancellation.Status != HolidayCancellationRequest.Pending)
             throw new ValidationException("Only pending cancellation request can be rejected");
 
-        cancellation.Status = HolidayCancellationRequests.Rejected;
+        cancellation.Status = HolidayCancellationRequest.Rejected;
 
         cancellation.ReviewedByUserId = accountantId;
         cancellation.ReviewedAtUtc = DateTime.UtcNow;
@@ -149,14 +149,14 @@ public class HolidayCancellationService(MyDatabaseConnection db)
         
         ValidateAccountant(accountantId);
 
-        var cancellation = db.HolidayCancellationRequest
+        var cancellation = db.HolidayCancellationRequests
             .FirstOrDefault(c =>
                 c.HolidayCancellationRequestId == cancellationId);
 
         if (cancellation is null)
             throw new ValidationException("Cancellation request not found");
 
-        if (cancellation.Status != HolidayCancellationRequests.Pending)
+        if (cancellation.Status != HolidayCancellationRequest.Pending)
             throw new ValidationException("Only pending cancellation request can be approved");
 
         var holiday = db.HolidayRequests
@@ -173,10 +173,10 @@ public class HolidayCancellationService(MyDatabaseConnection db)
         if (holiday.StartDate <= Today())
             throw new ValidationException("Cancellation cannot be approved after the holiday begins");
 
-        bool alreadyCancelled = db.HolidayCancellationRequest
+        bool alreadyCancelled = db.HolidayCancellationRequests
             .Any(c =>
                 c.HolidayRequestId == holiday.HolidayRequestId &&
-                c.Status == HolidayCancellationRequests.Approved);
+                c.Status == HolidayCancellationRequest.Approved);
 
         if (alreadyCancelled)
             throw new ValidationException("Holiday cancellation has already been approved");
@@ -215,7 +215,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
 
         db.Update(holiday);
 
-        cancellation.Status = HolidayCancellationRequests.Approved;
+        cancellation.Status = HolidayCancellationRequest.Approved;
 
         cancellation.ReviewedByUserId = accountantId;
         cancellation.ReviewedAtUtc = DateTime.UtcNow;

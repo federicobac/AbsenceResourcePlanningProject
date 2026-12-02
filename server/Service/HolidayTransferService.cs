@@ -458,7 +458,7 @@ public class HolidayTransferService(
             HolidayAccountId = source.HolidayAccountId,
             EffectiveDate = sourceEffectiveDate,
             EntryType = "TRANSFER_OUT",
-            Hours = transfer.RequestedHours,
+            Hours = -transfer.RequestedHours,
             ReferenceId = transfer.HolidayTransferRequestId,
             CreatedAtUtc = DateTime.UtcNow
         });

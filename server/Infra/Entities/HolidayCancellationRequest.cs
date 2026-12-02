@@ -2,7 +2,7 @@
 
 namespace Infra;
 
-public class HolidayCancellationRequests
+public class HolidayCancellationRequest
 {
     public const string Pending = "Pending";
     public const string Approved = "Approved";

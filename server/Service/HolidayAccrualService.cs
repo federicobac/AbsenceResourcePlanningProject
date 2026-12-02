@@ -246,11 +246,11 @@ public class HolidayAccrualService(
             userId,
             accountType,
             date);
-        decimal elegibleFraction = GetAccrualEligibleFraction(
+        decimal eligibleFraction = GetAccrualEligibleFraction(
             userId,
             date);
         
-        return baseAccrual * elegibleFraction;
+        return baseAccrual * eligibleFraction;
     }
 
     public void AdjustPostedAccrualForAbsence(EmployeeAbsence absence)
