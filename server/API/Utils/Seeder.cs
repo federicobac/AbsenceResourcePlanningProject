@@ -186,7 +186,7 @@ public class Seeder(
                 ValidFrom = new DateOnly(2026, 1, 1),
                 ValidUntil = null,
                 
-                EmploymentType = "FullTime",
+                EmploymentType = WorkingSchedule.FullTime,
                 
                 MondayFrom = new TimeOnly(8, 0),
                 MondayTo = new TimeOnly(15, 30),
