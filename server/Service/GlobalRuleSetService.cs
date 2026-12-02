@@ -2,25 +2,16 @@
 using Infra;
 using LinqToDB;
 using Service.RequestDtos;
+using Service.Utils;
 
 namespace Service;
 
 public class GlobalRuleSetService(MyDatabaseConnection db)
 {
-    // Returns the current calendar date (DateOnly) in the Danish time zone
-    private static DateOnly Today()
-    {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
-        
-        return DateOnly.FromDateTime(danishTime);
-    }
-
     // Validate whether a rule set can be modified
     private static void EnsureScheduled(GlobalRuleSet ruleSet)
     {
-        if (ruleSet.ValidFrom <= Today())
+        if (ruleSet.ValidFrom <= DanishDate.Today())
             throw new ValidationException(
                 "This rule set is already active or historical " +
                 "and cannot be modified or deleted");
@@ -203,7 +194,7 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
 
     public GlobalRuleSetDto CreateRuleSet(CreateGlobalRuleSetRequestDto dto)
     {
-        if (dto.ValidFrom < Today())
+        if (dto.ValidFrom < DanishDate.Today())
             throw new ValidationException("A new rule set cannot start in the past");
 
         var ruleSets = db.GlobalRuleSets
@@ -211,7 +202,7 @@ public class GlobalRuleSetService(MyDatabaseConnection db)
             .ToList();
 
         // Only one scheduled configuration is allowed.
-        if (ruleSets.Any(r => r.ValidFrom > Today()))
+        if (ruleSets.Any(r => r.ValidFrom > DanishDate.Today()))
             throw new ValidationException(
                 "A future rule set is already scheduled. " + 
                 "Update or delete it before creating another.");

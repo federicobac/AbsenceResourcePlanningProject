@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Infra;
+using Service.Utils;
 
 namespace Service;
 
@@ -8,17 +9,6 @@ public class HolidayBalanceProjectionService(
     HolidayAccountService holidayAccountService,
     HolidayAccrualService holidayAccrualService)
 {
-    private static DateOnly Today()
-    {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(
-            DateTime.UtcNow,
-            timezone);
-
-        return DateOnly.FromDateTime(danishTime);
-    }
-    
     public ProjectedHolidayBalanceDto GetProjectedBalance(
         string userId,
         string accountType,
@@ -88,7 +78,7 @@ public class HolidayBalanceProjectionService(
     string userId,
     DateOnly? projectionDate = null) 
     {
-        var today = Today();
+        var today = DanishDate.Today();
         var targetDate = projectionDate ?? today;
 
         if (targetDate < today)

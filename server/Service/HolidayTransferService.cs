@@ -3,6 +3,7 @@ using Infra;
 using LinqToDB;
 using Service.RequestDtos;
 using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
@@ -14,15 +15,6 @@ public class HolidayTransferService(
     WorkingScheduleService workingScheduleService,
     HolidayAccountService holidayAccountService)
 {
-    private static DateOnly Today()
-    {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
-
-        return DateOnly.FromDateTime(danishTime);
-    }
-
     private decimal GetAverageWeeklyHours(
         HolidayAccount account,
         DateOnly throughDate)
@@ -144,7 +136,7 @@ public class HolidayTransferService(
         // 3. Check agreement deadline
         var deadline = GetTransferDeadline(account);
 
-        var today = Today();
+        var today = DanishDate.Today();
 
         if (today > deadline)
             throw new ValidationException("The holiday transfer deadline has passed");
@@ -238,7 +230,7 @@ public class HolidayTransferService(
         
         // 9. Check the organization's active policy
         var currentRules = globalRuleSetService
-            .GetApplicableRulesSet(Today());
+            .GetApplicableRulesSet(DanishDate.Today());
 
         // 10. Return the preview
         return new HolidayTransferPreviewDto(
@@ -474,7 +466,7 @@ public class HolidayTransferService(
             throw new ValidationException("Source and destination accounts cannot be the same");
 
         // 9. Determine ledger effective dates.
-        var today = Today();
+        var today = DanishDate.Today();
 
         var sourceEffectiveDate =
             today <= source.UsagePeriodEnd
