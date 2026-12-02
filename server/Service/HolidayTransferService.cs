@@ -81,6 +81,8 @@ public class HolidayTransferService(
     {
         var rules = globalRuleSetService
             .GetApplicableRulesSet(account.UsagePeriodEnd);
+        
+        HolidayAccountTypeValidator.EnsureValid(account.AccountType);
 
         int month;
         int day;
@@ -90,14 +92,10 @@ public class HolidayTransferService(
             month = rules.FifthWeekTransferDeadlineMonth;
             day = rules.FifthWeekTransferDeadlineDay;
         }
-        else if (account.AccountType == HolidayAccount.SixthWeek)
+        else
         {
             month = rules.SixthWeekTransferDeadlineMonth;
             day = rules.SixthWeekTransferDeadlineDay;
-        }
-        else
-        {
-            throw new ValidationException("Invalid holiday account type");
         }
 
         var deadline = new DateOnly(

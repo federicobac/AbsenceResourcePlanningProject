@@ -165,8 +165,7 @@ public class HolidayAccountService(
     {
         userRoleValidator.EnsureEmployee(userId);
 
-        if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
-        { throw new ValidationException("Invalid holiday account type"); }
+        HolidayAccountTypeValidator.EnsureValid(accountType);
 
         var accountIds = db.HolidayAccounts
             .Where(a =>

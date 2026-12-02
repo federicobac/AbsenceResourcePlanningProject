@@ -4,8 +4,7 @@ namespace Infra;
 
 public class GlobalRuleSet
 {
-    [PrimaryKey]
-    public string GlobalRuleSetId { get; set; }
+    [PrimaryKey] public string GlobalRuleSetId { get; set; }
 
     public string Name { get; set; }
 

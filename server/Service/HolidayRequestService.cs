@@ -16,14 +16,6 @@ public class HolidayRequestService(
     HolidayAccountService holidayAccountService,
     UserRoleValidator userRoleValidator)
 {
-    private static void ValidateAccountType(string accountType)
-    {
-        if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
-        {
-            throw new ValidationException("Invalid holiday account type");
-        }
-    }
-
     public static void ValidateDates(DateOnly startDate, DateOnly endDate)
     {
         if (startDate == default || endDate == default) 
@@ -61,7 +53,7 @@ public class HolidayRequestService(
         userRoleValidator.EnsureEmployee(userId);
         
         // Validate request
-        ValidateAccountType(dto.AccountType);
+        HolidayAccountTypeValidator.EnsureValid(dto.AccountType);
         ValidateDates(dto.StartDate, dto.EndDate);
         ValidateNoOverlap(
             userId, 
