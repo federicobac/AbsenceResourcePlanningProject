@@ -7,14 +7,14 @@
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
+import {Routing} from "@/routing/Routing.tsx";
 
 const elem = document.getElementById("root")!;
 const app = (
   <StrictMode>
-    <App />
+    <Routing />
   </StrictMode>
 );
 
-// https://bun.com/docs/bundler/hot-reloading#import-meta-hot-data
+
 (import.meta.hot.data.root ??= createRoot(elem)).render(app);
