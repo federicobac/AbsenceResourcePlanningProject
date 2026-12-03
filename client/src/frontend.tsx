@@ -8,11 +8,16 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import {Routing} from "@/routing/Routing.tsx";
+import {AuthProvider} from "@/AuthContext.tsx";
+import {Toaster} from "react-hot-toast";
 
 const elem = document.getElementById("root")!;
 const app = (
   <StrictMode>
-    <Routing />
+      <Toaster position="top-right" />
+      <AuthProvider>
+          <Routing />
+      </AuthProvider>
   </StrictMode>
 );
 

@@ -1,19 +1,23 @@
-import { APITester } from "./APITester";
-import "./index.css";
 
-import logo from "./logo.svg";
-import reactLogo from "./react.svg";
+import "./index.css";
 import {Link} from "react-router";
+import {useAuth} from "@/AuthContext.tsx";
+import {LogoutButton} from "@/components/LogoutButton.tsx";
 
 export function App() {
+    const {user, isAuthenticated} = useAuth();
   return (
       <main className="app">
           <h1>Absence Resource Planning</h1>
           <p>Business Esbjerg</p>
-
-          <Link to="/login">
-              Log in
-          </Link>
+          {isAuthenticated ? (
+              <>
+                  <p>Welcome, {user?.username}</p>
+                  <LogoutButton />
+              </>
+          ) : (
+              <Link to="/login">Log in</Link>
+          )}
       </main>
   );
 }
