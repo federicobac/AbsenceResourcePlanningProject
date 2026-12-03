@@ -9,6 +9,7 @@ import { LoginPage } from "@/pages/LoginPage.tsx";
 import { AppLayout } from "@/components/AppLayout.tsx";
 import { ProtectedRoute } from "@/routing/ProtectedRoute.tsx";
 import { RoleRoute } from "@/routing/RoleRoute.tsx";
+import {SharedHolidayCalendar} from "@/components/SharedHolidayCalendar.tsx";
 const routes: RouteObject[] = [
     {
         path: "/login",
@@ -24,7 +25,12 @@ const routes: RouteObject[] = [
         children: [
             {
                 index: true,
-                element: <App />
+                element: (
+                    <>
+                        <App />
+                        <SharedHolidayCalendar />
+                    </>
+                )
             },
             {
                 path: "holidays",
