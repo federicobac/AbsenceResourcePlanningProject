@@ -36,14 +36,14 @@ public class HolidayAccountController(
 
     [Authorize(Roles = UserRoles.Admin + "," + UserRoles.Accountant)]
     [HttpPost("deduction-preview/user/{userId}")]
-    public HolidayDeductionPreviewDto PreviewDeduction(
+    public async Task<ActionResult<HolidayDeductionPreviewDto>> PreviewDeduction(
         string userId,
         PreviewHolidayDeductionRequestDto dto)
     {
-        return deductionService.PreviewDeduction(
+        return Ok(await deductionService.PreviewDeductionAsync(
             userId,
             dto.StartDate,
-            dto.EndDate);
+            dto.EndDate));
     }
 
     [Authorize(Roles = UserRoles.Admin)]

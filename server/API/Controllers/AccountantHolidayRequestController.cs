@@ -37,7 +37,7 @@ public class AccountantHolidayRequestController(
     }
     
     [HttpPost("{requestId}/approve")]
-    public ActionResult<HolidayRequestDto> ApproveRequest(
+    public async Task<ActionResult<HolidayRequestDto>> ApproveRequest(
         string requestId,
         ApproveHolidayRequestRequestDto dto)
     {
@@ -46,7 +46,7 @@ public class AccountantHolidayRequestController(
         if (accountantId is null)
             return Unauthorized();
 
-        return Ok(service.ApproveRequest(
+        return Ok(await service.ApproveRequestAsync(
             requestId,
             accountantId,
             dto));
