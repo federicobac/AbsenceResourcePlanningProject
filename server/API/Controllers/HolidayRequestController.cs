@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Service;
 using Service.RequestDtos;
 using Service.Security;
+using Service.Utils;
 
 namespace API.Controllers;
 
@@ -16,14 +17,14 @@ public class HolidayRequestController(
     HolidayCancellationService cancellationService) : ControllerBase
 {
     [HttpPost("preview")]
-    public ActionResult<HolidayDeductionPreviewDto> PreviewRequest(CreateHolidayRequestRequestDto dto)
+    public async Task<ActionResult<HolidayDeductionPreviewDto>> PreviewRequest(CreateHolidayRequestRequestDto dto)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (userId is null)
             return Unauthorized();
         
-        return Ok(service.PreviewRequest(userId, dto));
+        return Ok( await service.PreviewRequestAsync(userId, dto));
     }
 
     [HttpGet("balance-preview/{accountType}/{date}")]
@@ -35,6 +36,8 @@ public class HolidayRequestController(
 
         if (userId is null)
             return Unauthorized();
+        
+        DanishDate.ValidateHolidayDate(date);
 
         return Ok(projectionService.GetProjectedBalance(
             userId,
@@ -43,25 +46,25 @@ public class HolidayRequestController(
     }
 
     [HttpPost("funding-preview")]
-    public ActionResult<HolidayFundingPreviewDto> PreviewFunding(CreateHolidayRequestRequestDto dto)
+    public async Task<ActionResult<HolidayFundingPreviewDto>> PreviewFunding(CreateHolidayRequestRequestDto dto)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (userId is null)
             return Unauthorized();
         
-        return Ok(service.PreviewFunding(userId, dto));
+        return Ok(await service.PreviewFundingAsync(userId, dto));
     }
 
     [HttpPost("submit")]
-    public ActionResult<HolidayRequestDto> SubmitRequest(CreateHolidayRequestRequestDto dto)
+    public async Task<ActionResult<HolidayRequestDto>> SubmitRequest(CreateHolidayRequestRequestDto dto)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         if (userId is null)
             return Unauthorized();
         
-        return Ok(service.CreateRequest(userId, dto));
+        return Ok( await service.CreateRequestAsync(userId, dto));
     }
     
     [HttpGet("me")]

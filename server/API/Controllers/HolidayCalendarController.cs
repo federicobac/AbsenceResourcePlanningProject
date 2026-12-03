@@ -11,11 +11,11 @@ public class HolidayCalendarController(
     HolidayCalendarService service) : ControllerBase
 {
     [HttpGet]
-    public ActionResult<SharedHolidayCalendarDto> GetCalendar(
+    public async Task<ActionResult<SharedHolidayCalendarDto>> GetCalendar(
         [FromQuery] DateOnly startDate,
         [FromQuery] DateOnly endDate)
     {
-        return Ok(service.GetCalendar(
+        return Ok(await service.GetCalendarAsync(
             startDate,
             endDate));
     }

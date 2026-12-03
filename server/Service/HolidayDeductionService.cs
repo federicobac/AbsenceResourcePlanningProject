@@ -10,7 +10,7 @@ public class HolidayDeductionService(
     HolidayDateService holidayDateService,
     UserRoleValidator userRoleValidator)
 {
-    public HolidayDeductionPreviewDto PreviewDeduction(
+    internal HolidayDeductionPreviewDto PreviewDeduction(
         string userId,
         DateOnly startDate,
         DateOnly endDate)
@@ -53,4 +53,22 @@ public class HolidayDeductionService(
             days.Sum(d => d.Hours),
             days);
     }
+    
+    public async Task<HolidayDeductionPreviewDto> PreviewDeductionAsync(
+        string userId,
+        DateOnly startDate,
+        DateOnly endDate)
+    {
+        if (startDate == default || endDate == default || endDate < startDate)
+            throw new ValidationException("Invalid holiday date range");
+
+        DanishDate.ValidateHolidayDate(endDate);
+
+        await holidayDateService.EnsurePublicHolidaysAsync(
+            startDate,
+            endDate);
+
+        return PreviewDeduction(userId, startDate, endDate);
+    }
+    
 }

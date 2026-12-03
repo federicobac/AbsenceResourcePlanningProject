@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Infra;
 using LinqToDB;
 using Service.RequestDtos;
+using Service.Utils;
 
 namespace Service;
 
@@ -10,10 +11,126 @@ public class HolidayDateService(
     MyDatabaseConnection db,
     HttpClient httpClient)
 {
-    public List<HolidayDateDto> GetHolidays(int year)
+    private static readonly SemaphoreSlim ImportLock = new(1, 1); 
+    
+    public async Task EnsurePublicHolidaysAsync(
+    DateOnly startDate,
+    DateOnly endDate)
+{
+    if (startDate == default ||
+        endDate == default ||
+        endDate < startDate)
+        throw new ValidationException("Invalid holiday date range");
+
+    for (int year = startDate.Year; year <= endDate.Year; year++)
     {
+        if (db.PublicHolidayImportYears.Any(y => y.Year == year))
+            continue;
+
+        await ImportLock.WaitAsync();
+
+        try
+        {
+            if (db.PublicHolidayImportYears.Any(y => y.Year == year))
+                continue;
+
+            var url = $"https://nagerholidays.com/api/v4/Holidays/DK/{year}";
+
+            var holidays = await httpClient
+                .GetFromJsonAsync<List<NagerHolidayResponse>>(url);
+
+            if (holidays is null)
+                throw new ValidationException(
+                    $"Could not retrieve Danish public holidays for {year}");
+
+            var publicHolidays = holidays
+                .Where(h =>
+                    h.NationalHoliday &&
+                    h.HolidayTypes.Contains("Public"))
+                .ToList();
+
+            if (publicHolidays.Count == 0)
+                throw new ValidationException(
+                    $"No Danish public holidays found for {year}");
+
+            using var transaction = db.BeginTransaction();
+
+            foreach (var holiday in publicHolidays)
+            {
+                bool exists = db.HolidayDates.Any(h =>
+                    h.Date == holiday.Date &&
+                    h.Type == "Public");
+
+                if (exists)
+                    continue;
+
+                db.Insert(new HolidayDate
+                {
+                    HolidayDateId = Guid.NewGuid().ToString(),
+                    Date = holiday.Date,
+                    Name = holiday.Name,
+                    Type = "Public"
+                });
+            }
+
+            db.Insert(new PublicHolidayImportYear
+            {
+                Year = year,
+                ImportedAtUtc = DateTime.UtcNow
+            });
+
+            transaction.Commit();
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new ValidationException(
+                $"Could not retrieve Danish public holidays for {year}", ex);
+        }
+        catch (TaskCanceledException ex)
+        {
+            throw new ValidationException(
+                $"Public holiday retrieval timed out for {year}", ex);
+        }
+        finally
+        {
+            ImportLock.Release();
+        }
+    }
+}
+    public Task EnsureForRequestAsync(
+        DateOnly startDate,
+        DateOnly endDate)
+    {
+        if (startDate == default ||
+            endDate == default ||
+            endDate < startDate)
+            throw new ValidationException("Invalid holiday date range");
+
+        HolidayDateLimit.Validate(endDate);
+
+        // Debt calculations can inspect upcoming working days.
+        var throughDate = endDate.AddDays(366);
+
+        if (throughDate > HolidayDateLimit.MaxDate)
+            throughDate = HolidayDateLimit.MaxDate;
+
+        return EnsurePublicHolidaysAsync(startDate, throughDate);
+    }
+    
+    public async Task<List<HolidayDateDto>> GetHolidaysAsync(int year)
+    {
+        if (year < 1 || year > 9999)
+            throw new ValidationException("Invalid year");
+
         var start = new DateOnly(year, 1, 1);
         var end = new DateOnly(year, 12, 31);
+
+        DanishDate.ValidateHolidayDate(start);
+
+        if (end > DanishDate.MaxHolidayDate)
+            end = DanishDate.MaxHolidayDate;
+
+        await EnsurePublicHolidaysAsync(start, end);
 
         return db.HolidayDates
             .Where(h => h.Date >= start && h.Date <= end)
@@ -22,46 +139,7 @@ public class HolidayDateService(
             .Select(h => new HolidayDateDto(h))
             .ToList();
     }
-
-    public async Task<int> ImportPublicHolidays(int year)
-    {
-        var url = $"https://nagerholidays.com/api/v4/Holidays/DK/{year}";
-
-        var holidays = await httpClient
-            .GetFromJsonAsync<List<NagerHolidayResponse>>(url);
-
-        if (holidays is null)
-            throw new Exception("Could not retrieve Danish holidays");
-
-        int imported = 0;
-
-        foreach (var holiday in holidays)
-        {
-            if (!holiday.NationalHoliday ||
-                !holiday.HolidayTypes.Contains("Public"))
-                continue;
-
-            bool exists = db.HolidayDates.Any(h =>
-                h.Date == holiday.Date &&
-                h.Type == "Public");
-
-            if (exists)
-                continue;
-
-            db.Insert(new HolidayDate
-            {
-                HolidayDateId = Guid.NewGuid().ToString(),
-                Date = holiday.Date,
-                Name = holiday.Name,
-                Type = "Public"
-            });
-
-            imported++;
-        }
-
-        return imported;
-    }
-
+    
     public HolidayDateDto CreateCompanyHoliday(
         CreateCompanyHolidayRequestDto dto)
     {
@@ -128,6 +206,10 @@ public class HolidayDateService(
 
     public bool IsNonWorkingDay(DateOnly date)
     {
+        if (!db.PublicHolidayImportYears.Any(y => y.Year == date.Year))
+            throw new ValidationException(
+                $"Public holidays for {date.Year} have not been loaded");
+        
         if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
             return true;
 

@@ -16,8 +16,21 @@ public class HolidayRequestService(
     HolidayAccountService holidayAccountService,
     UserRoleValidator userRoleValidator)
 { 
-    
+    private async Task EnsureRequestHolidaysAsync(
+        DateOnly startDate,
+        DateOnly endDate)
+    {
+        ValidateDates(startDate, endDate);
 
+        var throughDate = endDate.AddYears(2);
+
+        if (throughDate > DanishDate.MaxHolidayDate)
+            throughDate = DanishDate.MaxHolidayDate;
+
+        await holidayDateService.EnsurePublicHolidaysAsync(
+            startDate,
+            throughDate);
+    }
     private static void ValidateDates(DateOnly startDate, DateOnly endDate)
     {
         if (startDate == default || endDate == default) 
@@ -28,6 +41,8 @@ public class HolidayRequestService(
 
         if (startDate < DanishDate.Today())
             throw new ValidationException("Holiday requests cannot start in the past");
+        
+        DanishDate.ValidateHolidayDate(endDate);
     }
 
     private void ValidateNoOverlap(
@@ -46,7 +61,54 @@ public class HolidayRequestService(
             throw new ValidationException("An existing holiday request overlaps these dates");
     }
 
-    public HolidayDeductionPreviewDto PreviewRequest(
+   
+    public async Task<HolidayDeductionPreviewDto> PreviewRequestAsync(
+        string userId,
+        CreateHolidayRequestRequestDto dto)
+    {
+        await EnsureRequestHolidaysAsync(dto.StartDate, dto.EndDate);
+
+        return PreviewRequest(userId, dto);
+    }
+
+    public async Task<HolidayFundingPreviewDto> PreviewFundingAsync(
+        string userId,
+        CreateHolidayRequestRequestDto dto)
+    {
+        await EnsureRequestHolidaysAsync(dto.StartDate, dto.EndDate);
+
+        return PreviewFunding(userId, dto);
+    }
+
+    public async Task<HolidayRequestDto> CreateRequestAsync(
+        string userId,
+        CreateHolidayRequestRequestDto dto)
+    {
+        await EnsureRequestHolidaysAsync(dto.StartDate, dto.EndDate);
+
+        return CreateRequest(userId, dto);
+    }
+
+    public async Task<HolidayRequestDto> ApproveRequestAsync(
+        string requestId,
+        string accountantId,
+        ApproveHolidayRequestRequestDto dto)
+    {
+        userRoleValidator.EnsureAccountant(accountantId);
+
+        var request = db.HolidayRequests
+            .FirstOrDefault(r => r.HolidayRequestId == requestId);
+
+        if (request is null)
+            throw new ValidationException("Holiday request not found");
+
+        await EnsureRequestHolidaysAsync(
+            request.StartDate,
+            request.EndDate);
+
+        return ApproveRequest(requestId, accountantId, dto);
+    }
+    private HolidayDeductionPreviewDto PreviewRequest(
         string userId,
         CreateHolidayRequestRequestDto dto,
         string? excludedRequestId = null)
@@ -82,7 +144,7 @@ public class HolidayRequestService(
         var currentDate = date;
         
         // Search upcoming scheduled working days
-        for (int i = 0; i < 366 && countedDays < maxDays; i++)
+        for (int i = 0; i < 366 && countedDays < maxDays && currentDate <= DanishDate.MaxHolidayDate; i++)
         {
             if (!holidayDateService.IsNonWorkingDay(currentDate))
             {
@@ -413,14 +475,14 @@ public class HolidayRequestService(
                 .ToList());
     }
     
-    public HolidayFundingPreviewDto PreviewFunding(
+    private HolidayFundingPreviewDto PreviewFunding(
         string userId,
         CreateHolidayRequestRequestDto dto)
     {
         return EvaluateFunding(userId, dto).Preview;
     }
 
-    public HolidayRequestDto CreateRequest(
+    private HolidayRequestDto CreateRequest(
         string userId,
         CreateHolidayRequestRequestDto dto)
     {
@@ -553,7 +615,7 @@ public class HolidayRequestService(
         return newAccount.HolidayAccountId;
     }
 
-    public HolidayRequestDto ApproveRequest(
+    private HolidayRequestDto ApproveRequest(
         string requestId,
         string accountantId,
         ApproveHolidayRequestRequestDto dto)

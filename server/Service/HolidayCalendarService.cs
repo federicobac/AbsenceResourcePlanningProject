@@ -1,15 +1,17 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Infra;
+using Service.Utils;
 
 namespace Service;
 
-public class HolidayCalendarService(MyDatabaseConnection db)
+public class HolidayCalendarService(
+    MyDatabaseConnection db,
+    HolidayDateService holidayDateService)
 {
-    public SharedHolidayCalendarDto GetCalendar(
+    public async Task<SharedHolidayCalendarDto> GetCalendarAsync(
         DateOnly startDate,
         DateOnly endDate)
     {
-        // 1. Validate dates.
         if (startDate == default || endDate == default)
             throw new ValidationException(
                 "Start and end dates are required");
@@ -18,7 +20,12 @@ public class HolidayCalendarService(MyDatabaseConnection db)
             throw new ValidationException(
                 "End date cannot be before start date");
 
-        // 2. Retrieve approved employee holidays.
+        DanishDate.ValidateHolidayDate(endDate);
+
+        await holidayDateService.EnsurePublicHolidaysAsync(
+            startDate,
+            endDate);
+
         var approvedHolidays =
             (from holiday in db.HolidayRequests
                 join employee in db.Users
@@ -42,7 +49,6 @@ public class HolidayCalendarService(MyDatabaseConnection db)
                 h.EndDate))
             .ToList();
 
-        // 3. Retrieve public and company holidays.
         var nonWorkingDays = db.HolidayDates
             .Where(h =>
                 h.Date >= startDate &&
@@ -51,8 +57,7 @@ public class HolidayCalendarService(MyDatabaseConnection db)
             .ToList()
             .Select(h => new HolidayDateDto(h))
             .ToList();
-
-        // 4. Return the complete calendar.
+        
         return new SharedHolidayCalendarDto(
             startDate,
             endDate,

@@ -79,6 +79,7 @@ public class HolidayBalanceProjectionService(
     {
         var today = DanishDate.Today();
         var targetDate = projectionDate ?? today;
+        DanishDate.ValidateHolidayDate(targetDate);
 
         if (targetDate < today)
             throw new ValidationException("Projection date cannot be in the past");
