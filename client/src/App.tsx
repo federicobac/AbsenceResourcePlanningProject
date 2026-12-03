@@ -1,25 +1,20 @@
-import {Link} from "react-router";
-import "./index.css";
-import {useAuth} from "@/AuthContext.tsx";
-import {LogoutButton} from "@/components/LogoutButton.tsx";
 
 export function App() {
-    const {user, isAuthenticated} = useAuth();
-
     return (
-        <main className="app">
-            <h1>Absence Resource Planning</h1>
-            <p>Business Esbjerg</p>
+        <section className="panel">
+            <div className="section-heading">
+                <div>
+                    <h2>Dashboard</h2>
+                    <p>
+                        Holiday balances and shared calendar
+                    </p>
+                </div>
+            </div>
 
-            {isAuthenticated ? (
-                <>
-                    <p>Welcome, {user?.username}</p>
-                    <LogoutButton />
-                </>
-            ) : (
-                <Link to="/login">Log in</Link>
-            )}
-        </main>
+            <p className="muted">
+                Dashboard functionality will be implemented in FE.3.
+            </p>
+        </section>
     );
 }
 
