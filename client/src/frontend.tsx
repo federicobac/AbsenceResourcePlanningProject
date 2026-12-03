@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import {Routing} from "@/routing/Routing.tsx";
 import {AuthProvider} from "@/AuthContext.tsx";
 import {Toaster} from "react-hot-toast";
+import "@/index.css";
 
 const elem = document.getElementById("root")!;
 const app = (

@@ -6,45 +6,69 @@ import {
 
 import App from "@/App.tsx";
 import { LoginPage } from "@/pages/LoginPage.tsx";
+import { AppLayout } from "@/components/AppLayout.tsx";
 import { ProtectedRoute } from "@/routing/ProtectedRoute.tsx";
 import { RoleRoute } from "@/routing/RoleRoute.tsx";
-
 const routes: RouteObject[] = [
-    {
-        path: "/",
-        element: (
-            <ProtectedRoute>
-                <App />
-            </ProtectedRoute>
-        )
-    },
     {
         path: "/login",
         element: <LoginPage />
     },
     {
-        path: "/holidays",
+        path: "/",
         element: (
-            <RoleRoute allowedRoles={["Employee"]}>
-                <h1>Employee Holiday Management</h1>
-            </RoleRoute>
-        )
-    },
-    {
-        path: "/accountant",
-        element: (
-            <RoleRoute allowedRoles={["Accountant"]}>
-                <h1>Accountant Dashboard</h1>
-            </RoleRoute>
-        )
-    },
-    {
-        path: "/admin",
-        element: (
-            <RoleRoute allowedRoles={["Admin"]}>
-                <h1>Admin Dashboard</h1>
-            </RoleRoute>
-        )
+            <ProtectedRoute>
+                <AppLayout />
+            </ProtectedRoute>
+        ),
+        children: [
+            {
+                index: true,
+                element: <App />
+            },
+            {
+                path: "holidays",
+                element: (
+                    <RoleRoute allowedRoles={["Employee"]}>
+                        <section className="panel">
+                            <h2>Holiday management</h2>
+                            <p className="muted">
+                                Employee functionality will be
+                                implemented in FE.4.
+                            </p>
+                        </section>
+                    </RoleRoute>
+                )
+            },
+            {
+                path: "accountant",
+                element: (
+                    <RoleRoute allowedRoles={["Accountant"]}>
+                        <section className="panel">
+                            <h2>Accountant workspace</h2>
+                            <p className="muted">
+                                Accountant functionality will be
+                                implemented in FE.5 and FE.6.
+                            </p>
+                        </section>
+                    </RoleRoute>
+                )
+            },
+            {
+                path: "admin",
+                element: (
+                    <RoleRoute allowedRoles={["Admin"]}>
+                        <section className="panel">
+                            <h2>Administration</h2>
+                            <p className="muted">
+                                Admin functionality will be
+                                implemented in FE.7 and FE.8.
+                            </p>
+                        </section>
+                    </RoleRoute>
+                )
+            }
+        ]
     }
 ];
 

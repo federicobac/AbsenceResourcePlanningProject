@@ -1,16 +1,17 @@
-import {Link, useNavigate} from "react-router";
-import {useAuth} from "@/AuthContext.tsx";
-import {type FormEvent, useState} from "react";
+import { type FormEvent, useState } from "react";
+import { useNavigate } from "react-router";
 import toast from "react-hot-toast";
-import {api} from "@/apiClient.ts";
 
-export function LoginPage () {
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
+import { api } from "@/apiClient.ts";
+import { useAuth } from "@/AuthContext.tsx";
+
+export function LoginPage() {
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const navigate = useNavigate();
-    const {login} = useAuth();
+    const { login } = useAuth();
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -19,14 +20,17 @@ export function LoginPage () {
             toast.error("Username and password are required");
             return;
         }
-         setIsSubmitting(true);
+
+        setIsSubmitting(true);
+
         try {
-            const response = await  api.api.userLogin({
+            const response = await api.api.userLogin({
                 username: username.trim(),
                 password
             });
 
-            const {token, user} = response.data;
+            const { token, user } = response.data;
+
             if (!token || !user) {
                 toast.error("Invalid login response");
                 return;
@@ -34,34 +38,53 @@ export function LoginPage () {
 
             login(token, user);
 
-            toast.success(`Welcome,${user.username}!`);
+            toast.success(`Welcome, ${user.username}!`);
 
             navigate("/", { replace: true });
 
         } catch (error) {
             if (error instanceof Response && error.status === 401) {
                 toast.error("Invalid username or password");
-
-            } else  {
-                toast.error("Unable to log in. please try again");
+            } else {
+                toast.error("Unable to log in. Please try again.");
                 console.error(error);
             }
         } finally {
             setIsSubmitting(false);
         }
-
     }
-
 
     return (
         <main className="page-container">
-            <div className="form-page">
-                <h1>Business Esbjerg</h1>
-                <h2>Login</h2>
+            <section
+                className="form-page"
+                aria-labelledby="login-title"
+            >
+                <div className="user-summary">
+                    <div className="brand-mark" aria-hidden="true">
+                        B
+                    </div>
+
+                    <strong>Business Esbjerg</strong>
+                </div>
+
+                <p className="eyebrow">
+                    Welcome back
+                </p>
+
+                <h1 id="login-title">
+                    Sign in to your account
+                </h1>
+
+                <h2>
+                    Use your Business Esbjerg account to continue.
+                </h2>
 
                 <form onSubmit={handleSubmit}>
                     <div className="form-field">
-                        <label htmlFor="username">Username</label>
+                        <label htmlFor="username">
+                            Username
+                        </label>
 
                         <input
                             id="username"
@@ -71,12 +94,15 @@ export function LoginPage () {
                                 setUsername(event.target.value)
                             }
                             autoComplete="username"
+                            placeholder="Enter your username"
                             required
                         />
                     </div>
 
                     <div className="form-field">
-                        <label htmlFor="password">Password</label>
+                        <label htmlFor="password">
+                            Password
+                        </label>
 
                         <input
                             id="password"
@@ -86,6 +112,7 @@ export function LoginPage () {
                                 setPassword(event.target.value)
                             }
                             autoComplete="current-password"
+                            placeholder="Enter your password"
                             required
                         />
                     </div>
@@ -95,11 +122,17 @@ export function LoginPage () {
                             type="submit"
                             disabled={isSubmitting}
                         >
-                            {isSubmitting ? "Logging in..." : "Log in"}
+                            {isSubmitting
+                                ? "Signing in..."
+                                : "Sign in"}
                         </button>
                     </div>
                 </form>
-            </div>
+
+                <small className="muted">
+                    Business Esbjerg · Secure employee access
+                </small>
+            </section>
         </main>
     );
 }
