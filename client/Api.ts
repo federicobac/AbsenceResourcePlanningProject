@@ -45,6 +45,45 @@ export interface User {
   role?: string;
 }
 
+export interface HolidayFundingPreviewDto {
+  deduction?: HolidayDeductionPreviewDto;
+  /** @format decimal */
+  balanceAfterRequestHours?: number;
+  requiresDebt?: boolean;
+  /** @format decimal */
+  peakDebtHours?: number;
+  /** @format decimal */
+  debtLimitHours?: number;
+  recoveries?: HolidayDebtRecoveryDto[];
+}
+
+export interface HolidayDeductionPreviewDto {
+  userId?: string;
+  /** @format date */
+  startDate?: string;
+  /** @format date */
+  endDate?: string;
+  /** @format int32 */
+  workingDays?: number;
+  /** @format decimal */
+  totalHours?: number;
+  days?: HolidayDeductionDayDto[];
+}
+
+export interface HolidayDeductionDayDto {
+  /** @format date */
+  date?: string;
+  /** @format decimal */
+  hours?: number;
+}
+
+export interface HolidayDebtRecoveryDto {
+  /** @format date */
+  recoveryDeadline?: string;
+  /** @format decimal */
+  projectedBalanceHours?: number;
+}
+
 export interface ApproveHolidayRequestRequestDto {
   authorizeDebt?: boolean;
   reviewComment?: string | null;
@@ -343,26 +382,6 @@ export interface HolidayAccountDto {
   usagePeriodEnd?: string;
 }
 
-export interface HolidayDeductionPreviewDto {
-  userId?: string;
-  /** @format date */
-  startDate?: string;
-  /** @format date */
-  endDate?: string;
-  /** @format int32 */
-  workingDays?: number;
-  /** @format decimal */
-  totalHours?: number;
-  days?: HolidayDeductionDayDto[];
-}
-
-export interface HolidayDeductionDayDto {
-  /** @format date */
-  date?: string;
-  /** @format decimal */
-  hours?: number;
-}
-
 export interface PreviewHolidayDeductionRequestDto {
   /** @format date */
   startDate?: string;
@@ -478,25 +497,6 @@ export interface ProjectedHolidayBalanceDto {
   /** @format decimal */
   totalHours?: number;
   accounts?: ProjectedHolidayAccountDto[];
-}
-
-export interface HolidayFundingPreviewDto {
-  deduction?: HolidayDeductionPreviewDto;
-  /** @format decimal */
-  balanceAfterRequestHours?: number;
-  requiresDebt?: boolean;
-  /** @format decimal */
-  peakDebtHours?: number;
-  /** @format decimal */
-  debtLimitHours?: number;
-  recoveries?: HolidayDebtRecoveryDto[];
-}
-
-export interface HolidayDebtRecoveryDto {
-  /** @format date */
-  recoveryDeadline?: string;
-  /** @format decimal */
-  projectedBalanceHours?: number;
 }
 
 export interface CreateHolidayCancellationRequestRequestDto {
@@ -939,6 +939,26 @@ export class Api<
         body: data,
         secure: true,
         type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags AccountantHolidayRequest
+     * @name AccountantHolidayRequestGetFundingPreview
+     * @request GET:/api/HolidayRequest/review/{requestId}/funding-preview
+     * @secure
+     */
+    accountantHolidayRequestGetFundingPreview: (
+      requestId: string,
+      params: RequestParams = {},
+    ) =>
+      this.request<HolidayFundingPreviewDto, any>({
+        path: `/api/HolidayRequest/review/${requestId}/funding-preview`,
+        method: "GET",
+        secure: true,
         format: "json",
         ...params,
       }),
