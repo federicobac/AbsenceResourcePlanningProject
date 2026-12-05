@@ -41,8 +41,11 @@ public record HolidayDeductionPreviewDto(
     List<HolidayDeductionDayDto> Days
 );
 
-[Facet(sourceType:typeof(HolidayRequest))]
-public partial class HolidayRequestDto;
+[Facet(sourceType: typeof(HolidayRequest), exclude: nameof(HolidayRequest.Employee))]
+public partial class HolidayRequestDto
+{
+    public string? EmployeeUsername { get; set; }
+}
 
 public record ProjectedHolidayAccountDto(
     string AccountType,
@@ -76,11 +79,26 @@ public record HolidayFundingPreviewDto(
     List<HolidayDebtRecoveryDto> Recoveries
 );
 
-[Facet(sourceType:typeof(HolidayCancellationRequest))]
-public partial class HolidayCancellationRequestDto;
+[Facet(sourceType: typeof(HolidayCancellationRequest),
+    exclude:
+    [
+        nameof(HolidayCancellationRequest.Employee),
+        nameof(HolidayCancellationRequest.Holiday)
+    ])]
+public partial class HolidayCancellationRequestDto
+{
+    public string? EmployeeUsername { get; set; }
+    public DateOnly? HolidayStartDate { get; set; }
+    public DateOnly? HolidayEndDate { get; set; }
+}
 
-[Facet(sourceType:typeof(HolidayTransferRequest))]
-public partial class HolidayTransferRequestDto;
+[Facet(
+    sourceType: typeof(HolidayTransferRequest),
+    exclude: nameof(HolidayTransferRequest.Employee))]
+public partial class HolidayTransferRequestDto
+{
+    public string? EmployeeUsername { get; set; }
+}
 
 public record HolidayTransferPreviewDto(
     string SourceHolidayAccountId,

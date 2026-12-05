@@ -310,9 +310,13 @@ public class HolidayTransferService(
     {
         return db.HolidayTransferRequests
             .Where(t => t.Status == HolidayTransferRequest.Pending)
+            .LoadWith(t => t.Employee)
             .OrderBy(t => t.CreatedAtUtc)
             .ToList()
-            .Select(t => new HolidayTransferRequestDto(t))
+            .Select(t => new HolidayTransferRequestDto(t)
+            {
+                EmployeeUsername = t.Employee.Username
+            })
             .ToList();
     }
     
