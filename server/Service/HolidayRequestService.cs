@@ -108,6 +108,45 @@ public class HolidayRequestService(
 
         return ApproveRequest(requestId, accountantId, dto);
     }
+    
+    public async Task<HolidayFundingPreviewDto> GetPendingRequestFundingAsync(
+        string requestId,
+        string accountantId)
+    {
+        userRoleValidator.EnsureAccountant(accountantId);
+
+        var request = db.HolidayRequests
+            .FirstOrDefault(r => r.HolidayRequestId == requestId);
+
+        if (request is null)
+            throw new ValidationException("Holiday request not found");
+
+        if (request.Status != HolidayRequest.Pending)
+            throw new ValidationException("Only pending requests can be reviewed");
+
+        await EnsureRequestHolidaysAsync(
+            request.StartDate,
+            request.EndDate);
+
+        var requestDto = new CreateHolidayRequestRequestDto
+        {
+            AccountType = request.AccountType,
+            StartDate = request.StartDate,
+            EndDate = request.EndDate,
+            Comment = request.Comment
+        };
+
+        var funding = EvaluateFunding(
+            request.UserId,
+            requestDto,
+            request.HolidayRequestId).Preview;
+
+        if (funding.Deduction.TotalHours != request.RequestedHours)
+            throw new ValidationException(
+                "The requested holiday hours have changed. The employee must submit a new request.");
+
+        return funding;
+    }
 
     private HolidayDeductionPreviewDto PreviewRequest(
         string userId,

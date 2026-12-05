@@ -13,6 +13,8 @@ namespace Service.RequestDtos;
         nameof(HolidayCancellationRequest.CreatedAtUtc),
         nameof(HolidayCancellationRequest.ReviewedByUserId),
         nameof(HolidayCancellationRequest.ReviewedAtUtc),
-        nameof(HolidayCancellationRequest.ReviewComment)
+        nameof(HolidayCancellationRequest.ReviewComment),
+        nameof(HolidayCancellationRequest.Employee),
+        nameof(HolidayCancellationRequest.Holiday)
     ])]
 public partial class CreateHolidayCancellationRequestRequestDto;

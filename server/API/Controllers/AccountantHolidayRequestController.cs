@@ -36,6 +36,20 @@ public class AccountantHolidayRequestController(
             dto));
     }
     
+    [HttpGet("{requestId}/funding-preview")]
+    public async Task<ActionResult<HolidayFundingPreviewDto>> GetFundingPreview(
+        string requestId)
+    {
+        var accountantId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (accountantId is null)
+            return Unauthorized();
+
+        return Ok(await service.GetPendingRequestFundingAsync(
+            requestId,
+            accountantId));
+    }
+    
     [HttpPost("{requestId}/approve")]
     public async Task<ActionResult<HolidayRequestDto>> ApproveRequest(
         string requestId,

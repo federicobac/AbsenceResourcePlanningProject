@@ -16,6 +16,7 @@ namespace Service.RequestDtos;
         nameof(HolidayTransferRequest.WrittenAgreementReference),
         nameof(HolidayTransferRequest.ReviewedByUserId),
         nameof(HolidayTransferRequest.ReviewedAtUtc),
-        nameof(HolidayTransferRequest.ReviewComment)
+        nameof(HolidayTransferRequest.ReviewComment),
+        nameof(HolidayTransferRequest.Employee)
     ])]
 public partial class CreateHolidayTransferRequestRequestDto;
