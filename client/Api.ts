@@ -34,15 +34,6 @@ export interface HolidayRequestDto {
 
 export interface RejectHolidayRequestRequestDto {
   reviewComment?: string | null;
-  employee?: User;
-}
-
-export interface User {
-  userId?: string;
-  username?: string;
-  email?: string;
-  passwordHash?: string;
-  role?: string;
 }
 
 export interface HolidayFundingPreviewDto {
@@ -87,7 +78,6 @@ export interface HolidayDebtRecoveryDto {
 export interface ApproveHolidayRequestRequestDto {
   authorizeDebt?: boolean;
   reviewComment?: string | null;
-  employee?: User;
 }
 
 export interface HolidayCancellationRequestDto {
@@ -113,6 +103,14 @@ export interface ReviewHolidayCancellationRequestDto {
   reviewComment?: string | null;
   employee?: User;
   holiday?: HolidayRequest;
+}
+
+export interface User {
+  userId?: string;
+  username?: string;
+  email?: string;
+  passwordHash?: string;
+  role?: string;
 }
 
 export interface HolidayRequest {
@@ -159,13 +157,11 @@ export interface HolidayTransferRequestDto {
 
 export interface RejectHolidayTransferRequestDto {
   reviewComment?: string | null;
-  employee?: User;
 }
 
 export interface ApproveHolidayTransferRequestDto {
   writtenAgreementReference?: string | null;
   reviewComment?: string | null;
-  employee?: User;
 }
 
 export interface EmployeeAbsenceDto {
@@ -486,7 +482,6 @@ export interface CreateHolidayRequestRequestDto {
   /** @format date */
   endDate?: string;
   comment?: string | null;
-  employee?: User;
 }
 
 export interface ProjectedHolidayBalanceDto {
@@ -501,8 +496,6 @@ export interface ProjectedHolidayBalanceDto {
 
 export interface CreateHolidayCancellationRequestRequestDto {
   reason?: string | null;
-  employee?: User;
-  holiday?: HolidayRequest;
 }
 
 export interface HolidayTransferPreviewDto {
@@ -522,7 +515,6 @@ export interface CreateHolidayTransferRequestRequestDto {
   /** @format decimal */
   requestedHours?: number;
   reason?: string | null;
-  employee?: User;
 }
 
 export interface RulePresetDto {
