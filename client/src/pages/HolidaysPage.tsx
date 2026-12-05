@@ -7,6 +7,7 @@ import type {
 } from "../../Api.ts";
 
 import {api} from "@/apiClient.ts";
+import {HolidayCancellations, HolidayTransfers} from "@/components/HolidayActions.tsx";
 
 function formatHours(hours?: number) {
     return `${(hours ?? 0).toFixed(2)} h`;
@@ -485,6 +486,13 @@ export function HolidaysPage() {
                     </table>
                 </div>
             )}
+
+            <HolidayCancellations
+                requests={requests}
+                today={today}
+            />
+
+            <HolidayTransfers />
         </section>
     );
 }
