@@ -103,6 +103,13 @@ export function SharedHolidayCalendar() {
     const canGoForward =
         iso(nextMonth.year, nextMonth.month, 1) <= maxDate;
 
+    const firstYear = Math.max(1, Math.min(today.year - 5, month.year));
+
+    const years = Array.from(
+        { length: today.year + 3 - firstYear + 1 },
+        (_, index) => firstYear + index
+    );
+
     // Retrieve the selected month's calendar.
     useEffect(() => {
         let cancelled = false;
@@ -208,7 +215,6 @@ export function SharedHolidayCalendar() {
 
     const monthLabel = new Intl.DateTimeFormat("en-GB", {
         month: "long",
-        year: "numeric",
         timeZone: "UTC"
     }).format(new Date(Date.UTC(month.year, month.month, 1)));
 
@@ -234,15 +240,35 @@ export function SharedHolidayCalendar() {
                     <button
                         type="button"
                         className="button secondary"
-                        onClick={() =>
-                            setMonth(shiftMonth(month, -1))
-                        }
+                        onClick={() => setMonth(shiftMonth(month, -1))}
                         aria-label="Previous month"
                     >
                         ‹
                     </button>
 
                     <strong>{monthLabel}</strong>
+
+                    <select
+                        aria-label="Select year"
+                        value={month.year}
+                        onChange={event => {
+                            const year = Number(event.target.value);
+
+                            setMonth({
+                                year,
+                                month: year === today.year + 3
+                                    ? Math.min(month.month, today.month)
+                                    : month.month
+                            });
+                        }}
+                        style={{ width: "auto" }}
+                    >
+                        {years.map(year => (
+                            <option key={year} value={year}>
+                                {year}
+                            </option>
+                        ))}
+                    </select>
 
                     <button
                         type="button"
