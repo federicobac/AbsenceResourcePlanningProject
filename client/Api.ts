@@ -1367,25 +1367,6 @@ export class Api<
      * No description
      *
      * @tags HolidayDate
-     * @name HolidayDateImportPublicHolidays
-     * @request POST:/api/HolidayDate/import/{year}
-     * @secure
-     */
-    holidayDateImportPublicHolidays: (
-      year: number,
-      params: RequestParams = {},
-    ) =>
-      this.request<Blob, any>({
-        path: `/api/HolidayDate/import/${year}`,
-        method: "POST",
-        secure: true,
-        ...params,
-      }),
-
-    /**
-     * No description
-     *
-     * @tags HolidayDate
      * @name HolidayDateCreateCompanyHoliday
      * @request POST:/api/HolidayDate/company
      * @secure

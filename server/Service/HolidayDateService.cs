@@ -97,25 +97,6 @@ public class HolidayDateService(
         }
     }
 }
-    public Task EnsureForRequestAsync(
-        DateOnly startDate,
-        DateOnly endDate)
-    {
-        if (startDate == default ||
-            endDate == default ||
-            endDate < startDate)
-            throw new ValidationException("Invalid holiday date range");
-
-        HolidayDateLimit.Validate(endDate);
-
-        // Debt calculations can inspect upcoming working days.
-        var throughDate = endDate.AddDays(366);
-
-        if (throughDate > HolidayDateLimit.MaxDate)
-            throughDate = HolidayDateLimit.MaxDate;
-
-        return EnsurePublicHolidaysAsync(startDate, throughDate);
-    }
     
     public async Task<List<HolidayDateDto>> GetHolidaysAsync(int year)
     {
