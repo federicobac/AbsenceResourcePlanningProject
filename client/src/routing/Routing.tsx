@@ -11,6 +11,7 @@ import { ProtectedRoute } from "@/routing/ProtectedRoute.tsx";
 import { RoleRoute } from "@/routing/RoleRoute.tsx";
 import {SharedHolidayCalendar} from "@/components/SharedHolidayCalendar.tsx";
 import {HolidaysPage} from "@/pages/HolidaysPage.tsx";
+import {AccountantPage} from "@/pages/AccountantPage.tsx";
 
 const routes: RouteObject[] = [
     {
@@ -46,13 +47,7 @@ const routes: RouteObject[] = [
                 path: "accountant",
                 element: (
                     <RoleRoute allowedRoles={["Accountant"]}>
-                        <section className="panel">
-                            <h2>Accountant workspace</h2>
-                            <p className="muted">
-                                Accountant functionality will be
-                                implemented in FE.5 and FE.6.
-                            </p>
-                        </section>
+                        <AccountantPage />
                     </RoleRoute>
                 )
             },
