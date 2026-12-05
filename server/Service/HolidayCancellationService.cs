@@ -87,9 +87,15 @@ public class HolidayCancellationService(
     {
         return db.HolidayCancellationRequests
             .Where(c => c.Status == HolidayCancellationRequest.Pending)
+            .LoadWith(c => c.Employee)
             .OrderBy(c => c.CreatedAtUtc)
             .ToList()
-            .Select(c => new HolidayCancellationRequestDto(c))
+            .Select(c => new HolidayCancellationRequestDto(c)
+            {
+                EmployeeUsername = c.Employee.Username,
+                HolidayStartDate = c.Holiday.StartDate,
+                HolidayEndDate = c.Holiday.EndDate
+            })
             .ToList();
     }
     

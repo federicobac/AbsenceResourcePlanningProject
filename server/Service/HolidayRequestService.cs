@@ -534,9 +534,13 @@ public class HolidayRequestService(
     {
         return db.HolidayRequests
             .Where(r => r.Status == HolidayRequest.Pending)
+            .LoadWith(r => r.Employee)
             .OrderBy(r => r.CreatedAtUtc)
             .ToList()
-            .Select(r => new HolidayRequestDto(r))
+            .Select(r => new HolidayRequestDto(r)
+            {
+                EmployeeUsername = r.Employee.Username
+            })
             .ToList();
     }
 
