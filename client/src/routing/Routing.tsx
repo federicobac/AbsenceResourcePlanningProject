@@ -10,6 +10,7 @@ import { AppLayout } from "@/components/AppLayout.tsx";
 import { ProtectedRoute } from "@/routing/ProtectedRoute.tsx";
 import { RoleRoute } from "@/routing/RoleRoute.tsx";
 import {SharedHolidayCalendar} from "@/components/SharedHolidayCalendar.tsx";
+import {HolidaysPage} from "@/pages/HolidaysPage.tsx";
 const routes: RouteObject[] = [
     {
         path: "/login",
@@ -36,13 +37,7 @@ const routes: RouteObject[] = [
                 path: "holidays",
                 element: (
                     <RoleRoute allowedRoles={["Employee"]}>
-                        <section className="panel">
-                            <h2>Holiday management</h2>
-                            <p className="muted">
-                                Employee functionality will be
-                                implemented in FE.4.
-                            </p>
-                        </section>
+                        <HolidaysPage/>
                     </RoleRoute>
                 )
             },

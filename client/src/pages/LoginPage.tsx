@@ -130,7 +130,7 @@ export function LoginPage() {
                 </form>
 
                 <small className="muted">
-                    Business Esbjerg · Secure employee access
+                    Business Esbjerg · MyAmazingSecureApp
                 </small>
             </section>
         </main>
