@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import type { CreateWorkingScheduleRequestDto, UserDto } from "../../Api.ts";
 import { api } from "@/apiClient.ts";
+import { AdminWorkingSchedules } from "@/components/AdminWorkingSchedules.tsx";
 
 const weekdays = [
     { key: "monday", label: "Monday" },
@@ -367,51 +368,59 @@ export function AdminEmployees() {
             )}
 
             {selectedEmployee && !error && (
-                <section className="card" aria-label="Edit employee" style={{ marginTop: 20 }}>
-                    <div className="section-heading">
-                        <div>
-                            <h2>Manage {selectedEmployee.username}</h2>
-                            <p>Edit employee details. Leave the password empty to keep it unchanged.</p>
-                        </div>
-                    </div>
-
-                    <form onSubmit={event => void handleUpdate(event)}>
-                        <div className="card-grid">
-                            <label className="field">
-                                Username
-                                <input required value={editUsername}
-                                       onChange={event => setEditUsername(event.target.value)} />
-                            </label>
-                            <label className="field">
-                                Email
-                                <input type="email" required value={editEmail}
-                                       onChange={event => setEditEmail(event.target.value)} />
-                            </label>
-                            <label className="field">
-                                New password (optional)
-                                <input type="password" autoComplete="new-password" value={editPassword}
-                                       onChange={event => setEditPassword(event.target.value)} />
-                            </label>
+                <>
+                    <section className="card" aria-label="Edit employee" style={{ marginTop: 20 }}>
+                        <div className="section-heading">
+                            <div>
+                                <h2>Manage {selectedEmployee.username}</h2>
+                                <p>Edit employee details. Leave the password empty to keep it unchanged.</p>
+                            </div>
                         </div>
 
-                        <div className="form-actions">
-                            <button type="button" className="button danger"
-                                    disabled={employeeAction !== null}
-                                    onClick={() => void handleDelete()}>
-                                {employeeAction === "delete" ? "Deleting..." : "Delete employee"}
-                            </button>
-                            <button type="button" className="button secondary"
-                                    disabled={employeeAction !== null}
-                                    onClick={closeEmployeeEditor}>
-                                Close
-                            </button>
-                            <button type="submit" className="button"
-                                    disabled={employeeAction !== null}>
-                                {employeeAction === "save" ? "Saving..." : "Save changes"}
-                            </button>
-                        </div>
-                    </form>
-                </section>
+                        <form onSubmit={event => void handleUpdate(event)}>
+                            <div className="card-grid">
+                                <label className="field">
+                                    Username
+                                    <input required value={editUsername}
+                                           onChange={event => setEditUsername(event.target.value)} />
+                                </label>
+                                <label className="field">
+                                    Email
+                                    <input type="email" required value={editEmail}
+                                           onChange={event => setEditEmail(event.target.value)} />
+                                </label>
+                                <label className="field">
+                                    New password (optional)
+                                    <input type="password" autoComplete="new-password" value={editPassword}
+                                           onChange={event => setEditPassword(event.target.value)} />
+                                </label>
+                            </div>
+
+                            <div className="form-actions">
+                                <button type="button" className="button danger"
+                                        disabled={employeeAction !== null}
+                                        onClick={() => void handleDelete()}>
+                                    {employeeAction === "delete" ? "Deleting..." : "Delete employee"}
+                                </button>
+                                <button type="button" className="button secondary"
+                                        disabled={employeeAction !== null}
+                                        onClick={closeEmployeeEditor}>
+                                    Close
+                                </button>
+                                <button type="submit" className="button"
+                                        disabled={employeeAction !== null}>
+                                    {employeeAction === "save" ? "Saving..." : "Save changes"}
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+                    {selectedEmployee.userId && (
+                        <AdminWorkingSchedules
+                            key={selectedEmployee.userId}
+                            employeeId={selectedEmployee.userId}
+                        />
+                    )}
+                </>
             )}
         </div>
     );
