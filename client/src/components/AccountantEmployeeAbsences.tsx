@@ -5,9 +5,10 @@ import toast from "react-hot-toast";
 
 type Props = {
     employeeId: string;
+    onAbsenceRecorded: () => void;
 };
 
-export function AccountantEmployeeAbsences({ employeeId }: Props) {
+export function AccountantEmployeeAbsences({employeeId, onAbsenceRecorded}: Props) {
     const [absences, setAbsences] = useState<EmployeeAbsenceDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -19,6 +20,8 @@ export function AccountantEmployeeAbsences({ employeeId }: Props) {
     const [comment, setComment] = useState("");
 
     const [submitting, setSubmitting] = useState(false);
+
+    const [reload,setReload] = useState(0);
 
     useEffect(() => {
         let active = true;
@@ -47,7 +50,7 @@ export function AccountantEmployeeAbsences({ employeeId }: Props) {
         return () => {
             active = false;
         };
-    }, [employeeId]);
+    }, [employeeId, reload]);
 
     async function handleRecordAbsence(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -82,6 +85,9 @@ export function AccountantEmployeeAbsences({ employeeId }: Props) {
             setEndDate("");
             setAbsentHours("");
             setComment("");
+
+            setReload(value => value + 1);
+            onAbsenceRecorded();
 
         } catch (error) {
             console.error(error);
