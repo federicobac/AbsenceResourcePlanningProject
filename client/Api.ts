@@ -101,38 +101,6 @@ export interface HolidayCancellationRequestDto {
 
 export interface ReviewHolidayCancellationRequestDto {
   reviewComment?: string | null;
-  employee?: User;
-  holiday?: HolidayRequest;
-}
-
-export interface User {
-  userId?: string;
-  username?: string;
-  email?: string;
-  passwordHash?: string;
-  role?: string;
-}
-
-export interface HolidayRequest {
-  holidayRequestId?: string;
-  userId?: string;
-  accountType?: string;
-  /** @format date */
-  startDate?: string;
-  /** @format date */
-  endDate?: string;
-  /** @format decimal */
-  requestedHours?: number;
-  status?: string;
-  comment?: string | null;
-  /** @format date-time */
-  createdAtUtc?: string;
-  reviewedByUserId?: string | null;
-  /** @format date-time */
-  reviewedAtUtc?: string | null;
-  reviewComment?: string | null;
-  debtAuthorized?: boolean;
-  employee?: User;
 }
 
 export interface HolidayTransferRequestDto {
