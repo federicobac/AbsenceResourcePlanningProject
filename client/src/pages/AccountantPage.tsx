@@ -105,6 +105,14 @@ export function AccountantPage() {
         cancellation => cancellation.holidayCancellationRequestId === selectedCancellationId
     );
 
+    const [selectedTransferId, setSelectedTransferId] = useState<string | null>(null);
+    const [writtenAgreementReference, setWrittenAgreementReference] = useState("");
+    const [transferReviewComment, setTransferReviewComment] = useState("");
+
+    const selectedTransfer = transfers.find(
+        transfer => transfer.holidayTransferRequestId === selectedTransferId
+    );
+
     function selectCancellation(cancellationId: string) {
         setSelectedCancellationId(cancellationId);
         setCancellationReviewComment("");
@@ -145,6 +153,61 @@ export function AccountantPage() {
                 : null;
 
             toast.error(message || "Unable to process cancellation request.");
+        } finally {
+            setSubmittingDecision(false);
+        }
+    }
+
+    function selectTransfer(transferId: string) {
+        setSelectedTransferId(transferId);
+        setWrittenAgreementReference("");
+        setTransferReviewComment("");
+    }
+
+    async function handleTransferDecision(decision: "approve" | "reject") {
+        if (!selectedTransferId || submittingDecision) return;
+
+        const agreement = writtenAgreementReference.trim();
+        if (decision === "approve" && !agreement) {
+            toast.error("A written agreement reference is required for approval.");
+            return;
+        }
+
+        setSubmittingDecision(true);
+
+        try {
+            const reviewComment = transferReviewComment.trim() || null;
+
+            if (decision === "approve") {
+                await api.api.accountantHolidayTransferApproveTransfer(
+                    selectedTransferId,
+                    { writtenAgreementReference: agreement, reviewComment }
+                );
+            } else {
+                await api.api.accountantHolidayTransferRejectTransfer(
+                    selectedTransferId,
+                    { reviewComment }
+                );
+            }
+
+            toast.success(
+                decision === "approve"
+                    ? "Holiday transfer approved."
+                    : "Holiday transfer rejected."
+            );
+
+            setSelectedTransferId(null);
+            setWrittenAgreementReference("");
+            setTransferReviewComment("");
+            await loadPending();
+        } catch (error) {
+            console.error(error);
+
+            const message = error instanceof Response
+                ? (error as Response & { error?: { title?: string } }).error?.title
+                : null;
+
+            toast.error(message || "Unable to process holiday transfer.");
         } finally {
             setSubmittingDecision(false);
         }
@@ -584,6 +647,7 @@ export function AccountantPage() {
                                         <th>Hours</th>
                                         <th>Reason</th>
                                         <th>Status</th>
+                                        <th>Action</th>
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -598,9 +662,23 @@ export function AccountantPage() {
                                             <td>{formatHours(transfer.requestedHours)}</td>
                                             <td>{transfer.reason || "—"}</td>
                                             <td>
-                                                    <span className="status status-pending">
-                                                        {transfer.status}
-                                                    </span>
+                                                <span className="status status-pending">
+                                                    {transfer.status}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <button
+                                                    type="button"
+                                                    className="button secondary"
+                                                    disabled={!transfer.holidayTransferRequestId || submittingDecision}
+                                                    onClick={() => {
+                                                        if (transfer.holidayTransferRequestId) {
+                                                            selectTransfer(transfer.holidayTransferRequestId);
+                                                        }
+                                                    }}
+                                                >
+                                                    Review
+                                                </button>
                                             </td>
                                         </tr>
                                     ))}
@@ -608,6 +686,92 @@ export function AccountantPage() {
                                 </table>
                             </div>
                         )
+                    )}
+
+                    {activeTab === "transfers" && selectedTransfer && (
+                        <div style={{ marginTop: 24 }}>
+                            <hr />
+
+                            <div className="section-heading">
+                                <div>
+                                    <h2>Review holiday transfer</h2>
+                                    <p>
+                                        {selectedTransfer.employeeUsername ?? "Employee"}
+                                        {" · "}
+                                        {selectedTransfer.accountType === "STATUTORY"
+                                            ? "Statutory"
+                                            : "Sixth week"}
+                                        {" · "}
+                                        {formatHours(selectedTransfer.requestedHours)}
+                                    </p>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="button secondary"
+                                    onClick={() => setSelectedTransferId(null)}
+                                    disabled={submittingDecision}
+                                >
+                                    Close
+                                </button>
+                            </div>
+
+                            <p className="muted">
+                                Employee reason: {selectedTransfer.reason || "Not provided"}
+                            </p>
+                            <p className="muted" style={{ marginTop: 8 }}>
+                                Approval rechecks transfer eligibility and records the
+                                corresponding account entries. A written agreement is required.
+                            </p>
+
+                            <div className="form-field" style={{ marginTop: 18 }}>
+                                <label htmlFor="transfer-agreement-reference">
+                                    Written agreement reference (required for approval)
+                                </label>
+                                <input
+                                    id="transfer-agreement-reference"
+                                    type="text"
+                                    value={writtenAgreementReference}
+                                    disabled={submittingDecision}
+                                    onChange={event =>
+                                        setWrittenAgreementReference(event.target.value)
+                                    }
+                                    placeholder="Agreement document or reference"
+                                />
+                            </div>
+
+                            <div className="form-field">
+                                <label htmlFor="transfer-review-comment">
+                                    Review comment (optional)
+                                </label>
+                                <textarea
+                                    id="transfer-review-comment"
+                                    value={transferReviewComment}
+                                    disabled={submittingDecision}
+                                    onChange={event => setTransferReviewComment(event.target.value)}
+                                    placeholder="Reason or additional information..."
+                                />
+                            </div>
+
+                            <div className="form-actions">
+                                <button
+                                    type="button"
+                                    className="button secondary"
+                                    disabled={submittingDecision}
+                                    onClick={() => void handleTransferDecision("reject")}
+                                >
+                                    Reject transfer
+                                </button>
+
+                                <button
+                                    type="button"
+                                    disabled={submittingDecision || !writtenAgreementReference.trim()}
+                                    onClick={() => void handleTransferDecision("approve")}
+                                >
+                                    {submittingDecision ? "Processing..." : "Approve transfer"}
+                                </button>
+                            </div>
+                        </div>
                     )}
                 </>
             )}
