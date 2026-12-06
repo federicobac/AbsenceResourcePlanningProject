@@ -98,6 +98,58 @@ export function AccountantPage() {
         request => request.holidayRequestId === selectedHolidayId
     );
 
+    const [selectedCancellationId, setSelectedCancellationId] = useState<string | null>(null);
+    const [cancellationReviewComment, setCancellationReviewComment] = useState("");
+
+    const selectedCancellation = cancellations.find(
+        cancellation => cancellation.holidayCancellationRequestId === selectedCancellationId
+    );
+
+    function selectCancellation(cancellationId: string) {
+        setSelectedCancellationId(cancellationId);
+        setCancellationReviewComment("");
+    }
+
+    async function handleCancellationDecision(decision: "approve" | "reject") {
+        if (!selectedCancellationId || submittingDecision) return;
+
+        setSubmittingDecision(true);
+
+        try {
+            const dto = { reviewComment: cancellationReviewComment.trim() || null };
+
+            if (decision === "approve") {
+                await api.api.accountantHolidayRequestApproveCancellation(
+                    selectedCancellationId, dto
+                );
+            } else {
+                await api.api.accountantHolidayRequestRejectCancellation(
+                    selectedCancellationId, dto
+                );
+            }
+
+            toast.success(
+                decision === "approve"
+                    ? "Holiday cancellation approved."
+                    : "Holiday cancellation rejected."
+            );
+
+            setSelectedCancellationId(null);
+            setCancellationReviewComment("");
+            await loadPending();
+        } catch (error) {
+            console.error(error);
+
+            const message = error instanceof Response
+                ? (error as Response & { error?: { title?: string } }).error?.title
+                : null;
+
+            toast.error(message || "Unable to process cancellation request.");
+        } finally {
+            setSubmittingDecision(false);
+        }
+    }
+
     function selectHoliday(requestId: string) {
         setSelectedHolidayId(requestId);
         setFunding(null);
@@ -411,6 +463,7 @@ export function AccountantPage() {
                                         <th>Holiday period</th>
                                         <th>Reason</th>
                                         <th>Status</th>
+                                        <th>Action</th>
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -428,12 +481,94 @@ export function AccountantPage() {
                                                         {cancellation.status}
                                                     </span>
                                             </td>
+                                            <td>
+                                                <button
+                                                    type="button"
+                                                    className="button secondary"
+                                                    disabled={!cancellation.holidayCancellationRequestId || submittingDecision}
+                                                    onClick={() => {
+                                                        if (cancellation.holidayCancellationRequestId) {
+                                                            selectCancellation(cancellation.holidayCancellationRequestId);
+                                                        }
+                                                    }}
+                                                >
+                                                    Review
+                                                </button>
+                                            </td>
                                         </tr>
                                     ))}
                                     </tbody>
                                 </table>
                             </div>
                         )
+                    )}
+
+                    {activeTab === "cancellations" && selectedCancellation && (
+                        <div style={{ marginTop: 24 }}>
+                            <hr />
+
+                            <div className="section-heading">
+                                <div>
+                                    <h2>Review cancellation</h2>
+                                    <p>
+                                        {selectedCancellation.employeeUsername ?? "Employee"}
+                                        {" · "}
+                                        {selectedCancellation.holidayStartDate ?? "—"}
+                                        {" – "}
+                                        {selectedCancellation.holidayEndDate ?? "—"}
+                                    </p>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    className="button secondary"
+                                    onClick={() => setSelectedCancellationId(null)}
+                                    disabled={submittingDecision}
+                                >
+                                    Close
+                                </button>
+                            </div>
+
+                            <p className="muted">
+                                Employee reason: {selectedCancellation.reason || "Not provided"}
+                            </p>
+                            <p className="muted" style={{ marginTop: 8 }}>
+                                Approval restores the deducted holiday hours and cancels
+                                the original holiday. The holiday must not have started.
+                            </p>
+
+                            <div className="form-field" style={{ marginTop: 18 }}>
+                                <label htmlFor="cancellation-review-comment">
+                                    Review comment (optional)
+                                </label>
+                                <textarea
+                                    id="cancellation-review-comment"
+                                    value={cancellationReviewComment}
+                                    disabled={submittingDecision}
+                                    onChange={event => setCancellationReviewComment(event.target.value)}
+                                    placeholder="Reason or additional information..."
+                                />
+                            </div>
+
+                            <div className="form-actions">
+                                <button
+                                    type="button"
+                                    className="button secondary"
+                                    disabled={submittingDecision}
+                                    onClick={() => void handleCancellationDecision("reject")}
+                                >
+                                    Reject cancellation
+                                </button>
+
+                                <button
+                                    type="button"
+                                    disabled={submittingDecision}
+                                    onClick={() => void handleCancellationDecision("approve")}
+                                >
+                                    {submittingDecision ? "Processing..." : "Approve cancellation"}
+                                </button>
+                            </div>
+                        </div>
                     )}
 
                     {activeTab === "transfers" && (
