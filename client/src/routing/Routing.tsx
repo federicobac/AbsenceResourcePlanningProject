@@ -12,6 +12,7 @@ import { RoleRoute } from "@/routing/RoleRoute.tsx";
 import {SharedHolidayCalendar} from "@/components/SharedHolidayCalendar.tsx";
 import {HolidaysPage} from "@/pages/HolidaysPage.tsx";
 import {AccountantPage} from "@/pages/AccountantPage.tsx";
+import {AdminPage} from "@/pages/AdminPage.tsx";
 const routes: RouteObject[] = [
     {
         path: "/login",
@@ -54,13 +55,7 @@ const routes: RouteObject[] = [
                 path: "admin",
                 element: (
                     <RoleRoute allowedRoles={["Admin"]}>
-                        <section className="panel">
-                            <h2>Administration</h2>
-                            <p className="muted">
-                                Admin functionality will be
-                                implemented in FE.7 and FE.8.
-                            </p>
-                        </section>
+                        <AdminPage />
                     </RoleRoute>
                 )
             }
