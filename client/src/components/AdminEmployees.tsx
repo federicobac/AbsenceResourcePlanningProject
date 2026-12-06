@@ -41,6 +41,11 @@ export function AdminEmployees() {
     const [employmentType, setEmploymentType] = useState("FullTime");
     const [schedule, setSchedule] = useState(emptySchedule);
 
+    const [editUsername, setEditUsername] = useState("");
+    const [editEmail, setEditEmail] = useState("");
+    const [editPassword, setEditPassword] = useState("");
+    const [employeeAction, setEmployeeAction] = useState<"save" | "delete" | null>(null);
+
     const selectedEmployee = users.find(
         user => user.userId === selectedEmployeeId && user.role === "Employee"
     );
@@ -63,6 +68,69 @@ export function AdminEmployees() {
     useEffect(() => {
         void loadUsers();
     }, []);
+
+    function selectEmployee(user: UserDto) {
+        setSelectedEmployeeId(user.userId ?? null);
+        setEditUsername(user.username ?? "");
+        setEditEmail(user.email ?? "");
+        setEditPassword("");
+    }
+
+    function closeEmployeeEditor() {
+        setSelectedEmployeeId(null);
+        setEditUsername("");
+        setEditEmail("");
+        setEditPassword("");
+    }
+
+    async function handleUpdate(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!selectedEmployee?.userId) return;
+
+        if (!editUsername.trim() ||
+            !editEmail.trim().toLowerCase().endsWith("@businessesbjerg.com")) {
+            toast.error("Enter a username and a valid organizational email.");
+            return;
+        }
+
+        setEmployeeAction("save");
+        try {
+            await api.api.userUpdateUser(selectedEmployee.userId, {
+                username: editUsername.trim(),
+                email: editEmail.trim(),
+                password: editPassword || null
+            });
+
+            toast.success("Employee updated successfully.");
+            setEditPassword("");
+            await loadUsers();
+        } catch (error) {
+            console.error(error);
+            toast.error("Unable to update employee. Check for duplicate details.");
+        } finally {
+            setEmployeeAction(null);
+        }
+    }
+
+    async function handleDelete() {
+        if (!selectedEmployee?.userId) return;
+        if (!window.confirm(`Delete ${selectedEmployee.username}? This cannot be undone.`)) {
+            return;
+        }
+
+        setEmployeeAction("delete");
+        try {
+            await api.api.userDeleteUser(selectedEmployee.userId);
+            toast.success("Employee deleted successfully.");
+            closeEmployeeEditor();
+            await loadUsers();
+        } catch (error) {
+            console.error(error);
+            toast.error("Unable to delete employee. Holiday history or other records may prevent deletion.");
+        } finally {
+            setEmployeeAction(null);
+        }
+    }
 
     function updateTime(day: Weekday, field: "from" | "to", value: string) {
         setSchedule(current => ({
@@ -285,7 +353,7 @@ export function AdminEmployees() {
                                             type="button"
                                             className="button secondary"
                                             aria-pressed={selectedEmployeeId === user.userId}
-                                            onClick={() => setSelectedEmployeeId(user.userId ?? null)}
+                                            onClick={() => selectEmployee(user)}
                                         >
                                             {selectedEmployeeId === user.userId ? "Selected" : "Manage"}
                                         </button>
@@ -299,9 +367,51 @@ export function AdminEmployees() {
             )}
 
             {selectedEmployee && !error && (
-                <p className="muted" style={{ marginTop: 16 }}>
-                    Selected employee: {selectedEmployee.username}
-                </p>
+                <section className="card" aria-label="Edit employee" style={{ marginTop: 20 }}>
+                    <div className="section-heading">
+                        <div>
+                            <h2>Manage {selectedEmployee.username}</h2>
+                            <p>Edit employee details. Leave the password empty to keep it unchanged.</p>
+                        </div>
+                    </div>
+
+                    <form onSubmit={event => void handleUpdate(event)}>
+                        <div className="card-grid">
+                            <label className="field">
+                                Username
+                                <input required value={editUsername}
+                                       onChange={event => setEditUsername(event.target.value)} />
+                            </label>
+                            <label className="field">
+                                Email
+                                <input type="email" required value={editEmail}
+                                       onChange={event => setEditEmail(event.target.value)} />
+                            </label>
+                            <label className="field">
+                                New password (optional)
+                                <input type="password" autoComplete="new-password" value={editPassword}
+                                       onChange={event => setEditPassword(event.target.value)} />
+                            </label>
+                        </div>
+
+                        <div className="form-actions">
+                            <button type="button" className="button danger"
+                                    disabled={employeeAction !== null}
+                                    onClick={() => void handleDelete()}>
+                                {employeeAction === "delete" ? "Deleting..." : "Delete employee"}
+                            </button>
+                            <button type="button" className="button secondary"
+                                    disabled={employeeAction !== null}
+                                    onClick={closeEmployeeEditor}>
+                                Close
+                            </button>
+                            <button type="submit" className="button"
+                                    disabled={employeeAction !== null}>
+                                {employeeAction === "save" ? "Saving..." : "Save changes"}
+                            </button>
+                        </div>
+                    </form>
+                </section>
             )}
         </div>
     );
