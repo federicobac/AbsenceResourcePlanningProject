@@ -2,8 +2,9 @@ import { useState } from "react";
 import { AdminEmployees } from "@/components/AdminEmployees.tsx";
 import { AdminGlobalRules } from "@/components/AdminGlobalRules.tsx";
 import { AdminRulePresets } from "@/components/AdminRulePresets.tsx";
+import { AdminHolidays } from "@/components/AdminHolidays.tsx";
 
-type AdminTab = "employees" | "rules" | "presets";
+type AdminTab = "employees" | "rules" | "presets" | "holidays";
 
 export function AdminPage() {
     const [activeTab, setActiveTab] = useState<AdminTab>("employees");
@@ -42,11 +43,20 @@ export function AdminPage() {
                 >
                     Rule presets
                 </button>
+                <button
+                    type="button"
+                    className={activeTab === "holidays" ? "active" : ""}
+                    aria-pressed={activeTab === "holidays"}
+                    onClick={() => setActiveTab("holidays")}
+                >
+                    Holidays
+                </button>
             </div>
 
             {activeTab === "employees" && <AdminEmployees />}
             {activeTab === "rules" && <AdminGlobalRules />}
             {activeTab === "presets" && <AdminRulePresets />}
+            {activeTab === "holidays" && <AdminHolidays />}
         </section>
     );
 }
