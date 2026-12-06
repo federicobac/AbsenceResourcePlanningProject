@@ -9,8 +9,9 @@ import type {
 } from "../../Api.ts";
 
 import { api } from "@/apiClient.ts";
+import { AccountantEmployees } from "@/components/AccountantEmployees.tsx";
 
-type ReviewTab = "holidays" | "cancellations" | "transfers";
+type ReviewTab = "holidays" | "cancellations" | "transfers" | "employees";
 
 function formatHours(hours?: number) {
     return `${(hours ?? 0).toFixed(2)} h`;
@@ -278,28 +279,33 @@ export function AccountantPage() {
         }
     }
 
-    const tabs: { id: ReviewTab; label: string; count: number }[] = [
+    const tabs: { id: ReviewTab; label: string; count?: number }[] = [
         { id: "holidays", label: "Holiday requests", count: holidays.length },
         { id: "cancellations", label: "Cancellations", count: cancellations.length },
-        { id: "transfers", label: "Transfers", count: transfers.length }
+        { id: "transfers", label: "Transfers", count: transfers.length },
+        { id: "employees", label: "Employees" }
     ];
 
     return (
         <section className="panel">
             <div className="section-heading">
                 <div>
-                    <h2>Pending approvals</h2>
-                    <p>Review employee holiday requests, cancellations and transfers.</p>
+                    <h2>{activeTab === "employees" ? "Employee directory" : "Pending approvals"}</h2>
+                    <p>{activeTab === "employees"
+                        ? "View employees and their organizational email addresses."
+                        : "Review employee holiday requests, cancellations and transfers."}</p>
                 </div>
 
-                <button
-                    type="button"
-                    className="button secondary"
-                    onClick={() => void loadPending()}
-                    disabled={loading || submittingDecision}
-                >
-                    Refresh
-                </button>
+                {activeTab !== "employees" && (
+                    <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => void loadPending()}
+                        disabled={loading || submittingDecision}
+                    >
+                        Refresh
+                    </button>
+                )}
             </div>
 
             <div className="tabs" aria-label="Review categories">
@@ -311,16 +317,16 @@ export function AccountantPage() {
                         aria-pressed={activeTab === tab.id}
                         onClick={() => setActiveTab(tab.id)}
                     >
-                        {tab.label} ({tab.count})
+                        {tab.label}{tab.count !== undefined ? ` (${tab.count})` : ""}
                     </button>
                 ))}
             </div>
 
-            {loading && (
+            {activeTab !== "employees" && loading && (
                 <p className="loading-state">Loading pending requests...</p>
             )}
 
-            {error && (
+            {activeTab !== "employees" && error && (
                 <p role="alert" className="status status-rejected">{error}</p>
             )}
 
@@ -775,6 +781,8 @@ export function AccountantPage() {
                     )}
                 </>
             )}
+
+            {activeTab === "employees" && <AccountantEmployees />}
         </section>
     );
 }

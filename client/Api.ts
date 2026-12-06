@@ -1821,6 +1821,23 @@ export class Api<
      * No description
      *
      * @tags User
+     * @name UserGetEmployees
+     * @request GET:/api/User/employees
+     * @secure
+     */
+    userGetEmployees: (params: RequestParams = {}) =>
+      this.request<UserDto[], any>({
+        path: `/api/User/employees`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags User
      * @name UserCreateUser
      * @request POST:/api/User/CreateUser
      * @secure
