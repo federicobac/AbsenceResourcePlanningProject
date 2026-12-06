@@ -88,6 +88,7 @@ public class HolidayCancellationService(
         return db.HolidayCancellationRequests
             .Where(c => c.Status == HolidayCancellationRequest.Pending)
             .LoadWith(c => c.Employee)
+            .LoadWith(c => c.Holiday)
             .OrderBy(c => c.CreatedAtUtc)
             .ToList()
             .Select(c => new HolidayCancellationRequestDto(c)
