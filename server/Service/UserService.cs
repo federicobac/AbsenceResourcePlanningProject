@@ -52,6 +52,14 @@ public class UserService(
             .Select(u => new UserDto(u))
             .ToList();
     }
+    public List<UserDto> GetEmployees()
+    {
+        return db.Users
+            .Where(u => u.Role == UserRoles.Employee)
+            .OrderBy(u => u.Username)
+            .Select(u => new UserDto(u))
+            .ToList();
+    }
 
     public UserDto CreateUser(CreateUserRequestDto dto)
     {
