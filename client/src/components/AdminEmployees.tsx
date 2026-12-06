@@ -27,6 +27,12 @@ function apiTime(time: string) {
     return time ? `${time}:00` : null;
 }
 
+function accountTypeLabel(type?: string) {
+    if (type === "STATUTORY") return "Statutory holiday (Weeks 1–5)";
+    if (type === "SIXTH_WEEK") return "Sixth week";
+    return type ?? "Unknown";
+}
+
 function latestCompletedMonthDenmark() {
     const currentMonth = new Intl.DateTimeFormat("sv-SE", {
         timeZone: "Europe/Copenhagen",
@@ -65,6 +71,7 @@ export function AdminEmployees() {
     const [accrualMonth, setAccrualMonth] = useState(latestCompletedMonthDenmark);
     const [accrualPosting, setAccrualPosting] = useState(false);
     const [accrualEntries, setAccrualEntries] = useState<HolidayAccountEntryDto[] | null>(null);
+    const [accrualAccountTypes, setAccrualAccountTypes] = useState<Record<string, string>>({});
 
     const selectedEmployee = users.find(
         user => user.userId === selectedEmployeeId && user.role === "Employee"
@@ -121,6 +128,7 @@ export function AdminEmployees() {
 
         setAccrualPosting(true);
         setAccrualEntries(null);
+        setAccrualAccountTypes({});
 
         try {
             const response = await api.api.holidayAccountPostMonthlyAccrual(
@@ -132,6 +140,21 @@ export function AdminEmployees() {
             toast.success(response.data.length > 0
                 ? `${response.data.length} accrual entry/entries posted.`
                 : "No new accrual entries were posted.");
+
+            try {
+                const accountsResponse = await api.api.holidayAccountGetEmployeeAccounts(
+                    selectedEmployee.userId
+                );
+                const accountTypes: Record<string, string> = {};
+                for (const account of accountsResponse.data) {
+                    if (account.holidayAccountId && account.accountType) {
+                        accountTypes[account.holidayAccountId] = account.accountType;
+                    }
+                }
+                setAccrualAccountTypes(accountTypes);
+            } catch (error) {
+                console.error("Unable to load account types:", error);
+            }
         } catch (error) {
             console.error(error);
             toast.error("Unable to post monthly accrual.");
@@ -528,7 +551,7 @@ export function AdminEmployees() {
                                             <thead>
                                             <tr>
                                                 <th>Effective date</th>
-                                                <th>Account ID</th>
+                                                <th>Account type</th>
                                                 <th>Hours posted</th>
                                             </tr>
                                             </thead>
@@ -536,7 +559,7 @@ export function AdminEmployees() {
                                             {accrualEntries.map(entry => (
                                                 <tr key={entry.holidayAccountEntryId}>
                                                     <td>{entry.effectiveDate}</td>
-                                                    <td>{entry.holidayAccountId}</td>
+                                                    <td>{accountTypeLabel(accrualAccountTypes[entry.holidayAccountId ?? ""])}</td>
                                                     <td>{(entry.hours ?? 0).toFixed(2)} h</td>
                                                 </tr>
                                             ))}
