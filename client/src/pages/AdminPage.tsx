@@ -1,16 +1,42 @@
+import { useState } from "react";
 import { AdminEmployees } from "@/components/AdminEmployees.tsx";
+import { AdminGlobalRules } from "@/components/AdminGlobalRules.tsx";
+
+type AdminTab = "employees" | "rules";
 
 export function AdminPage() {
+    const [activeTab, setActiveTab] = useState<AdminTab>("employees");
+
     return (
         <section className="panel">
             <div className="section-heading">
                 <div>
                     <h2>Administration</h2>
-                    <p>Manage employees and working schedules.</p>
+                    <p>Manage employees, working schedules, and organization-wide settings.</p>
                 </div>
             </div>
 
-            <AdminEmployees />
+            <div className="tabs" aria-label="Administration categories">
+                <button
+                    type="button"
+                    className={activeTab === "employees" ? "active" : ""}
+                    aria-pressed={activeTab === "employees"}
+                    onClick={() => setActiveTab("employees")}
+                >
+                    Employees
+                </button>
+                <button
+                    type="button"
+                    className={activeTab === "rules" ? "active" : ""}
+                    aria-pressed={activeTab === "rules"}
+                    onClick={() => setActiveTab("rules")}
+                >
+                    Global rules
+                </button>
+            </div>
+
+            {activeTab === "employees" && <AdminEmployees />}
+            {activeTab === "rules" && <AdminGlobalRules />}
         </section>
     );
 }
