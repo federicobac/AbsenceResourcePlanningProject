@@ -1,12 +1,49 @@
-import { useEffect, useState } from "react";
-import type { UserDto } from "../../Api.ts";
+import { useEffect, useState, type FormEvent } from "react";
+import toast from "react-hot-toast";
+import type { CreateWorkingScheduleRequestDto, UserDto } from "../../Api.ts";
 import { api } from "@/apiClient.ts";
+
+const weekdays = [
+    { key: "monday", label: "Monday" },
+    { key: "tuesday", label: "Tuesday" },
+    { key: "wednesday", label: "Wednesday" },
+    { key: "thursday", label: "Thursday" },
+    { key: "friday", label: "Friday" }
+] as const;
+
+type Weekday = typeof weekdays[number]["key"];
+type DayHours = { from: string; to: string };
+
+const emptySchedule: Record<Weekday, DayHours> = {
+    monday: { from: "", to: "" },
+    tuesday: { from: "", to: "" },
+    wednesday: { from: "", to: "" },
+    thursday: { from: "", to: "" },
+    friday: { from: "", to: "" }
+};
+
+function apiTime(time: string) {
+    return time ? `${time}:00` : null;
+}
 
 export function AdminEmployees() {
     const [users, setUsers] = useState<UserDto[]>([]);
     const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
+    const [showCreateForm, setShowCreateForm] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+
+    const [username, setUsername] = useState("");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [validFrom, setValidFrom] = useState("");
+    const [employmentType, setEmploymentType] = useState("FullTime");
+    const [schedule, setSchedule] = useState(emptySchedule);
+
+    const selectedEmployee = users.find(
+        user => user.userId === selectedEmployeeId && user.role === "Employee"
+    );
 
     async function loadUsers() {
         setLoading(true);
@@ -27,9 +64,80 @@ export function AdminEmployees() {
         void loadUsers();
     }, []);
 
-    const selectedEmployee = users.find(
-        user => user.userId === selectedEmployeeId && user.role === "Employee"
-    );
+    function updateTime(day: Weekday, field: "from" | "to", value: string) {
+        setSchedule(current => ({
+            ...current,
+            [day]: { ...current[day], [field]: value }
+        }));
+    }
+
+    function closeCreateForm() {
+        setShowCreateForm(false);
+        setUsername("");
+        setEmail("");
+        setPassword("");
+        setValidFrom("");
+        setEmploymentType("FullTime");
+        setSchedule(emptySchedule);
+    }
+
+    async function handleCreate(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (!email.trim().toLowerCase().endsWith("@businessesbjerg.com")) {
+            toast.error("Email must belong to @businessesbjerg.com.");
+            return;
+        }
+
+        if (weekdays.some(({ key }) => {
+            const { from, to } = schedule[key];
+            return Boolean(from) !== Boolean(to) || (Boolean(from) && to <= from);
+        })) {
+            toast.error("Provide both times for each working day, with the end after the start.");
+            return;
+        }
+
+        if (!weekdays.some(({ key }) => schedule[key].from)) {
+            toast.error("Enter working hours for at least one weekday.");
+            return;
+        }
+
+        const workingSchedule: CreateWorkingScheduleRequestDto = {
+            validFrom,
+            validUntil: null,
+            employmentType,
+            mondayFrom: apiTime(schedule.monday.from),
+            mondayTo: apiTime(schedule.monday.to),
+            tuesdayFrom: apiTime(schedule.tuesday.from),
+            tuesdayTo: apiTime(schedule.tuesday.to),
+            wednesdayFrom: apiTime(schedule.wednesday.from),
+            wednesdayTo: apiTime(schedule.wednesday.to),
+            thursdayFrom: apiTime(schedule.thursday.from),
+            thursdayTo: apiTime(schedule.thursday.to),
+            fridayFrom: apiTime(schedule.friday.from),
+            fridayTo: apiTime(schedule.friday.to)
+        };
+
+        setSubmitting(true);
+
+        try {
+            await api.api.userCreateUser({
+                username: username.trim(),
+                email: email.trim(),
+                password,
+                workingSchedule
+            });
+
+            toast.success("Employee created successfully.");
+            closeCreateForm();
+            await loadUsers();
+        } catch (error) {
+            console.error(error);
+            toast.error("Unable to create employee. Check the details and schedule.");
+        } finally {
+            setSubmitting(false);
+        }
+    }
 
     return (
         <div>
@@ -38,16 +146,109 @@ export function AdminEmployees() {
                     <h2>Users</h2>
                     <p>View all accounts and select an employee to manage.</p>
                 </div>
-
-                <button
-                    type="button"
-                    className="button secondary"
-                    onClick={() => void loadUsers()}
-                    disabled={loading}
-                >
-                    Refresh
-                </button>
+                <div className="form-actions" style={{ marginTop: 0 }}>
+                    <button
+                        type="button"
+                        className="button"
+                        onClick={() => setShowCreateForm(true)}
+                        disabled={showCreateForm}
+                    >
+                        Add employee
+                    </button>
+                    <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => void loadUsers()}
+                        disabled={loading}
+                    >
+                        Refresh
+                    </button>
+                </div>
             </div>
+
+            {showCreateForm && (
+                <section className="card" aria-label="Create employee" style={{ marginBottom: 20 }}>
+                    <div className="section-heading">
+                        <div>
+                            <h2>New employee</h2>
+                            <p>Create an Employee account with its initial working schedule.</p>
+                        </div>
+                    </div>
+
+                    <form onSubmit={event => void handleCreate(event)}>
+                        <div className="card-grid">
+                            <label className="field">
+                                Username
+                                <input required value={username}
+                                       onChange={event => setUsername(event.target.value)} />
+                            </label>
+                            <label className="field">
+                                Email
+                                <input type="email" required placeholder="name@businessesbjerg.com"
+                                       value={email} onChange={event => setEmail(event.target.value)} />
+                            </label>
+                            <label className="field">
+                                Password
+                                <input type="password" required autoComplete="new-password"
+                                       value={password} onChange={event => setPassword(event.target.value)} />
+                            </label>
+                            <label className="field">
+                                Schedule starts
+                                <input type="date" required value={validFrom}
+                                       onChange={event => setValidFrom(event.target.value)} />
+                            </label>
+                            <label className="field">
+                                Employment type
+                                <select value={employmentType}
+                                        onChange={event => setEmploymentType(event.target.value)}>
+                                    <option value="FullTime">Full-time</option>
+                                    <option value="PartTime">Part-time</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <h3 style={{ marginTop: 24, marginBottom: 8 }}>Weekly working hours</h3>
+                        <p className="muted" style={{ marginBottom: 12 }}>
+                            Leave both times empty for a non-working weekday.
+                        </p>
+
+                        <div className="table-wrapper">
+                            <table>
+                                <thead>
+                                <tr><th>Day</th><th>From</th><th>To</th></tr>
+                                </thead>
+                                <tbody>
+                                {weekdays.map(({ key, label }) => (
+                                    <tr key={key}>
+                                        <th scope="row">{label}</th>
+                                        <td>
+                                            <input type="time" aria-label={`${label} start time`}
+                                                   value={schedule[key].from}
+                                                   onChange={event => updateTime(key, "from", event.target.value)} />
+                                        </td>
+                                        <td>
+                                            <input type="time" aria-label={`${label} end time`}
+                                                   value={schedule[key].to}
+                                                   onChange={event => updateTime(key, "to", event.target.value)} />
+                                        </td>
+                                    </tr>
+                                ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div className="form-actions">
+                            <button type="button" className="button secondary"
+                                    onClick={closeCreateForm} disabled={submitting}>
+                                Cancel
+                            </button>
+                            <button type="submit" className="button" disabled={submitting}>
+                                {submitting ? "Creating..." : "Create employee"}
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            )}
 
             {loading && <p className="loading-state">Loading users...</p>}
 
@@ -86,9 +287,7 @@ export function AdminEmployees() {
                                             aria-pressed={selectedEmployeeId === user.userId}
                                             onClick={() => setSelectedEmployeeId(user.userId ?? null)}
                                         >
-                                            {selectedEmployeeId === user.userId
-                                                ? "Selected"
-                                                : "Manage"}
+                                            {selectedEmployeeId === user.userId ? "Selected" : "Manage"}
                                         </button>
                                     )}
                                 </td>
