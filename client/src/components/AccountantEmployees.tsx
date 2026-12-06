@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { HolidayBalanceOverviewDto, UserDto } from "../../Api.ts";
 import { api } from "@/apiClient.ts";
+import {AccountantEmployeeAbsences} from "@/components/AccountantEmployeeAbsences.tsx";
 
 function formatHours(hours?: number) {
     return `${(hours ?? 0).toFixed(2)} h`;
@@ -253,6 +254,13 @@ export function AccountantEmployees() {
                     )}
                 </div>
             )}
+
+            {selectedEmployee && selectedEmployeeId && !error && (
+                <AccountantEmployeeAbsences
+                    employeeId={selectedEmployeeId}
+                />
+            )}
+
         </section>
     );
 }
