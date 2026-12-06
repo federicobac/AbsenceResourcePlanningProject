@@ -17,6 +17,7 @@ export function AccountantEmployees() {
     const [overview, setOverview] = useState<HolidayBalanceOverviewDto | null>(null);
     const [loadingOverview, setLoadingOverview] = useState(false);
     const [overviewError, setOverviewError] = useState(false);
+    const [overviewReload, setOverviewReload] = useState(0);
 
     const selectedEmployee = employees.find(e => e.userId === selectedEmployeeId);
 
@@ -85,7 +86,7 @@ export function AccountantEmployees() {
         return () => {
             cancelled = true;
         };
-    }, [selectedEmployeeId, projectionDate]);
+    }, [selectedEmployeeId, projectionDate,overviewReload]);
 
     function selectEmployee(userId: string) {
         setSelectedEmployeeId(userId);
@@ -257,6 +258,9 @@ export function AccountantEmployees() {
             {selectedEmployee && selectedEmployeeId && !error && (
                 <AccountantEmployeeAbsences
                     employeeId={selectedEmployeeId}
+                    onAbsenceRecorded={() =>
+                        setOverviewReload(value => value + 1)
+                    }
                 />
             )}</section>
     );
