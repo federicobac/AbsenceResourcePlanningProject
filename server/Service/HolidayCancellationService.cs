@@ -2,21 +2,14 @@
 using Infra;
 using LinqToDB;
 using Service.RequestDtos;
-using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
-public class HolidayCancellationService(MyDatabaseConnection db)
+public class HolidayCancellationService(
+    MyDatabaseConnection db,
+    UserRoleValidator userRoleValidator)
 {
-    private static DateOnly Today()
-    {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
-
-        return DateOnly.FromDateTime(danishTime);
-    }
-
     public HolidayCancellationRequestDto CreateCancellationRequest(
         string userId,
         string holidayRequestId,
@@ -38,7 +31,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
             throw new ValidationException("Only approved holidays can be cancelled");
 
         // 3. The holiday must not have started
-        if (holiday.StartDate <= Today())
+        if (holiday.StartDate <= DanishDate.Today())
             throw new ValidationException("Cancellation must be requested before the holiday begins");
 
         // 4. Prevent duplicate cancellation requests
@@ -54,7 +47,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
         bool hasDeductions = db.HolidayAccountEntries
             .Any(e =>
                 e.ReferenceId == holidayRequestId &&
-                e.EntryType == "DEDUCTION");
+                e.EntryType == HolidayAccountEntry.Deduction);
 
         if (!hasDeductions)
             throw new ValidationException("The approved holiday has no recorded deductions");
@@ -94,22 +87,19 @@ public class HolidayCancellationService(MyDatabaseConnection db)
     {
         return db.HolidayCancellationRequests
             .Where(c => c.Status == HolidayCancellationRequest.Pending)
+            .LoadWith(c => c.Employee)
+            .LoadWith(c => c.Holiday)
             .OrderBy(c => c.CreatedAtUtc)
             .ToList()
-            .Select(c => new HolidayCancellationRequestDto(c))
+            .Select(c => new HolidayCancellationRequestDto(c)
+            {
+                EmployeeUsername = c.Employee.Username,
+                HolidayStartDate = c.Holiday.StartDate,
+                HolidayEndDate = c.Holiday.EndDate
+            })
             .ToList();
     }
-
-    private void ValidateAccountant(string accountantId)
-    {
-        if (!db.Users.Any(u =>
-                u.UserId == accountantId &&
-                u.Role == UserRoles.Accountant))
-        {
-            throw new ValidationException("Accountant not found");
-        }
-    }
-
+    
     public HolidayCancellationRequestDto RejectCancellation(
         string cancellationId,
         string accountantId,
@@ -117,7 +107,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
     {
         using var transaction = db.BeginTransaction();
         
-        ValidateAccountant(accountantId);
+        userRoleValidator.EnsureAccountant(accountantId);
         
         var cancellation = db.HolidayCancellationRequests
             .FirstOrDefault(c => c.HolidayCancellationRequestId == cancellationId);
@@ -149,7 +139,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
         using var transaction = db.BeginTransaction();
         
         // 1. Validate Accountant
-        ValidateAccountant(accountantId);
+        userRoleValidator.EnsureAccountant(accountantId);
         
         // 2. Retrieve cancellation request
         var cancellation = db.HolidayCancellationRequests
@@ -176,7 +166,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
             throw new ValidationException("Only approved holidays can be cancelled");
         
         // 6. Cancellation must be approved before holiday begins
-        if (holiday.StartDate <= Today())
+        if (holiday.StartDate <= DanishDate.Today())
             throw new ValidationException("Cancellation cannot be approved after the holiday begins");
         
         // 7. Prevent duplicate approved cancellations
@@ -192,7 +182,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
         var deductions = db.HolidayAccountEntries
             .Where(e =>
                 e.ReferenceId == holiday.HolidayRequestId &&
-                e.EntryType == "DEDUCTION")
+                e.EntryType == HolidayAccountEntry.Deduction)
             .ToList();
 
         if (deductions.Count == 0)
@@ -213,7 +203,7 @@ public class HolidayCancellationService(MyDatabaseConnection db)
                 HolidayAccountEntryId = Guid.NewGuid().ToString(),
                 HolidayAccountId = deduction.HolidayAccountId,
                 EffectiveDate = deduction.EffectiveDate,
-                EntryType = "REVERSAL",
+                EntryType = HolidayAccountEntry.Reversal,
                 Hours = -deduction.Hours,
                 ReferenceId = cancellation.HolidayCancellationRequestId,
                 CreatedAtUtc = DateTime.UtcNow

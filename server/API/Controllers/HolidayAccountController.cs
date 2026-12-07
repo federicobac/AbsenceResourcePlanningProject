@@ -13,7 +13,7 @@ namespace API.Controllers;
 public class HolidayAccountController(
     HolidayAccountService service,
     HolidayDeductionService deductionService,
-    HolidayAccrualService accrualService,
+    AutomaticHolidayAccrualService automaticAccrualService,
     HolidayBalanceProjectionService projectionService) : ControllerBase
 {
     [HttpGet("me")]
@@ -24,6 +24,9 @@ public class HolidayAccountController(
 
         if (userId is null)
             return Unauthorized();
+        
+        automaticAccrualService.EnsureEmployee(userId);
+        
         return Ok(service.GetAccounts(userId));
     }
 
@@ -31,28 +34,21 @@ public class HolidayAccountController(
     [HttpGet("user/{userId}")]
     public List<HolidayAccountDto> GetEmployeeAccounts(string userId)
     {
+        automaticAccrualService.EnsureEmployee(userId);
+        
         return service.GetAccounts(userId);
     }
 
     [Authorize(Roles = UserRoles.Admin + "," + UserRoles.Accountant)]
     [HttpPost("deduction-preview/user/{userId}")]
-    public HolidayDeductionPreviewDto PreviewDeduction(
+    public async Task<ActionResult<HolidayDeductionPreviewDto>> PreviewDeduction(
         string userId,
         PreviewHolidayDeductionRequestDto dto)
     {
-        return deductionService.PreviewDeduction(
+        return Ok(await deductionService.PreviewDeductionAsync(
             userId,
             dto.StartDate,
-            dto.EndDate);
-    }
-
-    [Authorize(Roles = UserRoles.Admin)]
-    [HttpPost("accrual/user/{userId}/{monthStart}")]
-    public List<HolidayAccountEntryDto> PostMonthlyAccrual(
-        string userId,
-        DateOnly monthStart)
-    {
-        return accrualService.PostCompletedMonth(userId, monthStart);
+            dto.EndDate));
     }
 
     [Authorize(Roles = UserRoles.Employee)]
@@ -64,6 +60,8 @@ public class HolidayAccountController(
 
         if (userId is null)
             return Unauthorized();
+        
+        automaticAccrualService.EnsureEmployee(userId);
 
         return Ok(projectionService.GetOverview(
             userId,
@@ -76,6 +74,8 @@ public class HolidayAccountController(
         string userId,
         [FromQuery] DateOnly? projectionDate = null)
     {
+        automaticAccrualService.EnsureEmployee(userId);
+        
         return Ok(projectionService.GetOverview(
             userId,
             projectionDate));

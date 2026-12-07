@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Infra;
 using LinqToDB;
-using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
@@ -10,15 +10,15 @@ public class HolidayAccrualService(
     WorkingScheduleService workingScheduleService,
     GlobalRuleSetService globalRuleSetService,
     RulePresetService rulePresetService,
-    HolidayAccountService holidayAccountService)
+    HolidayAccountService holidayAccountService,
+    UserRoleValidator userRoleValidator)
 {
     private decimal CalculateBaseDailyAccrual(
         string userId, 
         string accountType, 
         DateOnly date)
     {
-        if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
-            throw new ValidationException("Invalid holiday account type");
+        HolidayAccountTypeValidator.EnsureValid(accountType);
 
         var rules = globalRuleSetService
             .GetApplicableRulesSet(date);
@@ -48,23 +48,6 @@ public class HolidayAccrualService(
         decimal sixthWeekAnnualHours = rules.SixthWeekAnnualHours * weeklyHours / rules.FullTimeWeeklyHours;
 
         return sixthWeekAnnualHours / 12m / daysInMonth;
-    }
-
-    public decimal CalculateAccruedHours(
-        string userId, 
-        string accountId, 
-        DateOnly throughDate)
-    {
-        var account = db.HolidayAccounts
-            .FirstOrDefault(a =>
-                a.HolidayAccountId == accountId &&
-                a.UserId == userId);
-
-        if (account is null)
-            throw new ValidationException("Holiday account not found");
-
-        return CalculateAccruedHours(
-            userId, account, throughDate);
     }
 
     public decimal CalculateAccruedHours(
@@ -109,20 +92,13 @@ public class HolidayAccrualService(
             throw new ValidationException("Month must begin on the first day");
         
         var monthEnd = monthStart.AddMonths(1).AddDays(-1);
-        
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-        
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
-        
-        var today = DateOnly.FromDateTime(danishTime);
+
+        var today = DanishDate.Today();
         
         if (monthEnd >= today)
             throw new ValidationException("Only completed months can be posted");
         
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-            throw new ValidationException("Employee not found");
+        userRoleValidator.EnsureEmployee(userId);
         
         var firstSchedule = db.WorkingSchedules
             .Where(s => s.UserId == userId)
@@ -186,7 +162,7 @@ public class HolidayAccrualService(
         {
             bool alreadyPosted = db.HolidayAccountEntries.Any(e =>
                 e.HolidayAccountId == accountId &&
-                e.EntryType == "ACCRUAL" &&
+                e.EntryType == HolidayAccountEntry.Accrual &&
                 e.ReferenceId == reference);
             
             if (alreadyPosted)
@@ -197,7 +173,7 @@ public class HolidayAccrualService(
                 HolidayAccountEntryId = Guid.NewGuid().ToString(),
                 HolidayAccountId = accountId,
                 EffectiveDate = value.LastDate,
-                EntryType = "ACCRUAL",
+                EntryType = HolidayAccountEntry.Accrual,
                 Hours = value.Hours,
                 ReferenceId = reference,
                 CreatedAtUtc = DateTime.UtcNow,
@@ -298,7 +274,7 @@ public class HolidayAccrualService(
                 var postedAccrual = db.HolidayAccountEntries
                     .FirstOrDefault(e =>
                         e.HolidayAccountId == account.HolidayAccountId &&
-                        e.EntryType == "ACCRUAL" &&
+                        e.EntryType == HolidayAccountEntry.Accrual &&
                         e.ReferenceId == accrualReference);
 
                 if (postedAccrual is null)
@@ -308,7 +284,7 @@ public class HolidayAccrualService(
                 bool alreadyAdjusted = db.HolidayAccountEntries
                     .Any(e =>
                         e.HolidayAccountId == account.HolidayAccountId &&
-                        e.EntryType == "ACCRUAL_ADJUSTMENT" &&
+                        e.EntryType == HolidayAccountEntry.AccrualAdjustment &&
                         e.ReferenceId == adjustmentReference);
 
                 if (alreadyAdjusted)
@@ -358,7 +334,7 @@ public class HolidayAccrualService(
                     HolidayAccountEntryId = Guid.NewGuid().ToString(),
                     HolidayAccountId = account.HolidayAccountId,
                     EffectiveDate = postedAccrual.EffectiveDate,
-                    EntryType = "ACCRUAL_ADJUSTMENT",
+                    EntryType = HolidayAccountEntry.AccrualAdjustment,
                     Hours = -reduction,
                     ReferenceId = adjustmentReference,
                     CreatedAtUtc = DateTime.UtcNow

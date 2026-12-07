@@ -44,6 +44,13 @@ public class UserController(UserService service) : ControllerBase
     {
         return service.GetUsers();
     }
+    
+    [Authorize(Roles = UserRoles.Accountant)]
+    [HttpGet("employees")]
+    public List<UserDto> GetEmployees()
+    {
+        return service.GetEmployees();
+    }
 
 
     [Authorize(Roles = UserRoles.Admin)]

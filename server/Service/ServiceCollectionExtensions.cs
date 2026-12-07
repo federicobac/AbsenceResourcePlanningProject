@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
@@ -31,7 +32,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<HolidayTransferService>();
         services.AddScoped<EmployeeAbsenceService>();
         services.AddScoped<HolidayCalendarService>();
+        services.AddScoped<AutomaticHolidayAccrualService>();
 
+        // User Role Validator Util
+        services.AddScoped<UserRoleValidator>();
+        
         return services;
     }
 }

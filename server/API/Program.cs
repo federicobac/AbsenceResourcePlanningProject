@@ -35,6 +35,8 @@ builder.Services.AddServiceLayer(jwtSettings);
 builder.Services.AddControllers();
 builder.Services.AddOpenApiDocumentation();
 
+builder.Services.AddCors();
+
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<MyExceptionHandler>();
 
@@ -42,11 +44,20 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    var seeder = scope.ServiceProvider.GetService<Seeder>();
+    var seeder = scope.ServiceProvider.GetRequiredService<Seeder>();
     seeder.Seed();
 }
 
+await app.InitializePublicHolidaysAsync();
+
+app.InitializeAutomaticAccrual();
+
 app.UseExceptionHandler();
+
+app.UseCors(config =>
+    config.WithOrigins("http://localhost:3000")
+        .AllowAnyHeader()
+        .AllowAnyMethod());
 
 app.UseAuthentication();
 app.UseAuthorization();

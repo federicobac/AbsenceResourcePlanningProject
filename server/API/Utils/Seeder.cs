@@ -25,6 +25,8 @@ public class Seeder(
         db.CreateTable<HolidayCancellationRequest>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<HolidayTransferRequest>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<EmployeeAbsence>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<PublicHolidayImportYear>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<AccrualPostingMonth>(tableOptions: TableOptions.CreateIfNotExists);
         
         // Seed Global Rule Sets
         if (!db.GlobalRuleSets.Any())
@@ -186,7 +188,7 @@ public class Seeder(
                 ValidFrom = new DateOnly(2026, 1, 1),
                 ValidUntil = null,
                 
-                EmploymentType = "FullTime",
+                EmploymentType = WorkingSchedule.FullTime,
                 
                 MondayFrom = new TimeOnly(8, 0),
                 MondayTo = new TimeOnly(15, 30),

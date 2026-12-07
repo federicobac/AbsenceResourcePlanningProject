@@ -2,7 +2,7 @@
 using Infra;
 using LinqToDB;
 using Service.RequestDtos;
-using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
@@ -12,17 +12,9 @@ public class HolidayTransferService(
     HolidayBalanceProjectionService projectionService,
     HolidayAccrualService accrualService,
     WorkingScheduleService workingScheduleService,
-    HolidayAccountService holidayAccountService)
+    HolidayAccountService holidayAccountService,
+    UserRoleValidator userRoleValidator)
 {
-    private static DateOnly Today()
-    {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
-
-        return DateOnly.FromDateTime(danishTime);
-    }
-
     private decimal GetAverageWeeklyHours(
         HolidayAccount account,
         DateOnly throughDate)
@@ -89,6 +81,8 @@ public class HolidayTransferService(
     {
         var rules = globalRuleSetService
             .GetApplicableRulesSet(account.UsagePeriodEnd);
+        
+        HolidayAccountTypeValidator.EnsureValid(account.AccountType);
 
         int month;
         int day;
@@ -98,14 +92,10 @@ public class HolidayTransferService(
             month = rules.FifthWeekTransferDeadlineMonth;
             day = rules.FifthWeekTransferDeadlineDay;
         }
-        else if (account.AccountType == HolidayAccount.SixthWeek)
+        else
         {
             month = rules.SixthWeekTransferDeadlineMonth;
             day = rules.SixthWeekTransferDeadlineDay;
-        }
-        else
-        {
-            throw new ValidationException("Invalid holiday account type");
         }
 
         var deadline = new DateOnly(
@@ -125,12 +115,7 @@ public class HolidayTransferService(
         string? excludedTransferId = null)
     {
         // 1. Validate employee
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-        {
-            throw new ValidationException("Employee not found");
-        }
+        userRoleValidator.EnsureEmployee(userId);
         
         // 2. Retrieve source account
         var account = db.HolidayAccounts
@@ -144,7 +129,7 @@ public class HolidayTransferService(
         // 3. Check agreement deadline
         var deadline = GetTransferDeadline(account);
 
-        var today = Today();
+        var today = DanishDate.Today();
 
         if (today > deadline)
             throw new ValidationException("The holiday transfer deadline has passed");
@@ -238,7 +223,7 @@ public class HolidayTransferService(
         
         // 9. Check the organization's active policy
         var currentRules = globalRuleSetService
-            .GetApplicableRulesSet(Today());
+            .GetApplicableRulesSet(DanishDate.Today());
 
         // 10. Return the preview
         return new HolidayTransferPreviewDto(
@@ -325,20 +310,14 @@ public class HolidayTransferService(
     {
         return db.HolidayTransferRequests
             .Where(t => t.Status == HolidayTransferRequest.Pending)
+            .LoadWith(t => t.Employee)
             .OrderBy(t => t.CreatedAtUtc)
             .ToList()
-            .Select(t => new HolidayTransferRequestDto(t))
+            .Select(t => new HolidayTransferRequestDto(t)
+            {
+                EmployeeUsername = t.Employee.Username
+            })
             .ToList();
-    }
-    
-    private void ValidateAccountant(string accountantId)
-    {
-        if (!db.Users.Any(u =>
-                u.UserId == accountantId &&
-                u.Role == UserRoles.Accountant))
-        {
-            throw new ValidationException("Accountant not found");
-        }
     }
     
     public HolidayTransferRequestDto RejectTransfer(
@@ -348,7 +327,7 @@ public class HolidayTransferService(
     {
         using var transaction = db.BeginTransaction();
         
-        ValidateAccountant(accountantId);
+        userRoleValidator.EnsureAccountant(accountantId);
         
         var transfer = db.HolidayTransferRequests
             .FirstOrDefault(t => t.HolidayTransferRequestId == transferId);
@@ -413,7 +392,7 @@ public class HolidayTransferService(
         using var transaction = db.BeginTransaction();
 
         // 1. Validate Accountant
-        ValidateAccountant(accountantId);
+        userRoleValidator.EnsureAccountant(accountantId);
 
         // 2. Verify written agreement reference
         if (string.IsNullOrWhiteSpace(dto.WrittenAgreementReference))
@@ -434,8 +413,8 @@ public class HolidayTransferService(
         // 5. Prevent duplicate ledger posting
         if (db.HolidayAccountEntries.Any(e =>
                 e.ReferenceId == transferId &&
-                (e.EntryType == "TRANSFER_OUT" ||
-                 e.EntryType == "TRANSFER_IN")))
+                (e.EntryType == HolidayAccountEntry.TransferOut ||
+                 e.EntryType == HolidayAccountEntry.TransferIn)))
         {
             throw new ValidationException("Holiday transfer ledger entries already exist");
         }
@@ -474,7 +453,7 @@ public class HolidayTransferService(
             throw new ValidationException("Source and destination accounts cannot be the same");
 
         // 9. Determine ledger effective dates.
-        var today = Today();
+        var today = DanishDate.Today();
 
         var sourceEffectiveDate =
             today <= source.UsagePeriodEnd
@@ -492,7 +471,7 @@ public class HolidayTransferService(
             HolidayAccountEntryId = Guid.NewGuid().ToString(),
             HolidayAccountId = source.HolidayAccountId,
             EffectiveDate = sourceEffectiveDate,
-            EntryType = "TRANSFER_OUT",
+            EntryType = HolidayAccountEntry.TransferOut,
             Hours = -transfer.RequestedHours,
             ReferenceId = transfer.HolidayTransferRequestId,
             CreatedAtUtc = DateTime.UtcNow
@@ -504,7 +483,7 @@ public class HolidayTransferService(
             HolidayAccountEntryId = Guid.NewGuid().ToString(),
             HolidayAccountId = destination.HolidayAccountId,
             EffectiveDate = destinationEffectiveDate,
-            EntryType = "TRANSFER_IN",
+            EntryType = HolidayAccountEntry.TransferIn,
             Hours = transfer.RequestedHours,
             ReferenceId = transfer.HolidayTransferRequestId,
             CreatedAtUtc = DateTime.UtcNow

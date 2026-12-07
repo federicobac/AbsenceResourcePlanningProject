@@ -52,6 +52,15 @@ public class UserService(
             .Select(u => new UserDto(u))
             .ToList();
     }
+    
+    public List<UserDto> GetEmployees()
+    {
+        return db.Users
+            .Where(u => u.Role == UserRoles.Employee)
+            .OrderBy(u => u.Username)
+            .Select(u => new UserDto(u))
+            .ToList();
+    }
 
     public UserDto CreateUser(CreateUserRequestDto dto)
     {
@@ -109,6 +118,9 @@ public class UserService(
 
         if (user is null)
             throw new ValidationException("User not found");
+        
+        if (user.Role != UserRoles.Employee)
+            throw new ValidationException("Only Employee accounts can be updated or deleted");
 
         if (string.IsNullOrWhiteSpace(dto.Username))
             throw new ValidationException("Username is required");
@@ -145,6 +157,9 @@ public class UserService(
 
         if (user is null)
             throw new ValidationException("User not found");
+        
+        if (user.Role != UserRoles.Employee)
+            throw new ValidationException("Only Employee accounts can be updated or deleted");
         
         var accountIds = db.HolidayAccounts
             .Where(a => a.UserId == id)

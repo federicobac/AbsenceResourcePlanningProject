@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Infra;
+using Service.Utils;
 
 namespace Service;
 
@@ -8,17 +9,6 @@ public class HolidayBalanceProjectionService(
     HolidayAccountService holidayAccountService,
     HolidayAccrualService holidayAccrualService)
 {
-    private static DateOnly Today()
-    {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
-
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(
-            DateTime.UtcNow,
-            timezone);
-
-        return DateOnly.FromDateTime(danishTime);
-    }
-    
     public ProjectedHolidayBalanceDto GetProjectedBalance(
         string userId,
         string accountType,
@@ -27,8 +17,7 @@ public class HolidayBalanceProjectionService(
         if (date == default)
             throw new ValidationException("Projection date is required");
 
-        if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
-            throw new ValidationException("Invalid holiday account type");
+        HolidayAccountTypeValidator.EnsureValid(accountType);
 
         var accounts = holidayAccountService
             .GetProjectionAccounts(userId, date)
@@ -56,8 +45,8 @@ public class HolidayBalanceProjectionService(
                 otherEntries = db.HolidayAccountEntries
                     .Where(e =>
                         e.HolidayAccountId == account.HolidayAccountId &&
-                        e.EntryType != "ACCRUAL" &&
-                        e.EntryType != "ACCRUAL_ADJUSTMENT" &&
+                        e.EntryType != HolidayAccountEntry.Accrual &&
+                        e.EntryType != HolidayAccountEntry.AccrualAdjustment &&
                         e.EffectiveDate <= date)
                     .Select(e => e.Hours)
                     .ToList()
@@ -88,8 +77,10 @@ public class HolidayBalanceProjectionService(
     string userId,
     DateOnly? projectionDate = null) 
     {
-        var today = Today();
+        var today = DanishDate.Today();
         var targetDate = projectionDate ?? today;
+        
+        DanishDate.ValidateHolidayDate(targetDate);
 
         if (targetDate < today)
             throw new ValidationException("Projection date cannot be in the past");
@@ -142,8 +133,8 @@ public class HolidayBalanceProjectionService(
                     accountIds.Contains(e.HolidayAccountId) &&
                     e.EffectiveDate > today &&
                     e.EffectiveDate <= targetDate &&
-                    (e.EntryType == "DEDUCTION" ||
-                     e.EntryType == "REVERSAL"))
+                    (e.EntryType == HolidayAccountEntry.Deduction ||
+                     e.EntryType == HolidayAccountEntry.Reversal))
                 .Select(e => e.Hours)
                 .ToList()
                 .Sum();

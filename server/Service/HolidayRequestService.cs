@@ -2,7 +2,7 @@
 using Infra;
 using LinqToDB;
 using Service.RequestDtos;
-using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
@@ -13,26 +13,26 @@ public class HolidayRequestService(
     GlobalRuleSetService globalRuleSetService,
     WorkingScheduleService workingScheduleService,
     HolidayDateService holidayDateService,
-    HolidayAccountService holidayAccountService)
-{ 
-    private static DateOnly Today()
+    HolidayAccountService holidayAccountService,
+    UserRoleValidator userRoleValidator)
+{
+    private async Task EnsureRequestHolidaysAsync(
+        DateOnly startDate,
+        DateOnly endDate)
     {
-        var timezone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Copenhagen");
+        ValidateDates(startDate, endDate);
 
-        var danishTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, timezone);
+        var throughDate = endDate.AddYears(2);
 
-        return DateOnly.FromDateTime(danishTime);
+        if (throughDate > DanishDate.MaxHolidayDate)
+            throughDate = DanishDate.MaxHolidayDate;
+
+        await holidayDateService.EnsurePublicHolidaysAsync(
+            startDate,
+            throughDate);
     }
     
-    private static void ValidateAccountType(string accountType)
-    {
-        if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
-        {
-            throw new ValidationException("Invalid holiday account type");
-        }
-    }
-
-    public static void ValidateDates(DateOnly startDate, DateOnly endDate)
+    private static void ValidateDates(DateOnly startDate, DateOnly endDate)
     {
         if (startDate == default || endDate == default) 
             throw new ValidationException("Start and end dates are required");
@@ -40,8 +40,10 @@ public class HolidayRequestService(
         if (endDate < startDate)
             throw new ValidationException("End date cannot be before start date");
 
-        if (startDate < Today())
+        if (startDate < DanishDate.Today())
             throw new ValidationException("Holiday requests cannot start in the past");
+        
+        DanishDate.ValidateHolidayDate(endDate);
     }
 
     private void ValidateNoOverlap(
@@ -59,17 +61,103 @@ public class HolidayRequestService(
         if (overlaps)
             throw new ValidationException("An existing holiday request overlaps these dates");
     }
+    
+    public async Task<HolidayDeductionPreviewDto> PreviewRequestAsync(
+        string userId,
+        CreateHolidayRequestRequestDto dto)
+    {
+        await EnsureRequestHolidaysAsync(dto.StartDate, dto.EndDate);
 
-    public HolidayDeductionPreviewDto PreviewRequest(
+        return PreviewRequest(userId, dto);
+    }
+
+    public async Task<HolidayFundingPreviewDto> PreviewFundingAsync(
+        string userId,
+        CreateHolidayRequestRequestDto dto)
+    {
+        await EnsureRequestHolidaysAsync(dto.StartDate, dto.EndDate);
+
+        return PreviewFunding(userId, dto);
+    }
+
+    public async Task<HolidayRequestDto> CreateRequestAsync(
+        string userId,
+        CreateHolidayRequestRequestDto dto)
+    {
+        await EnsureRequestHolidaysAsync(dto.StartDate, dto.EndDate);
+
+        return CreateRequest(userId, dto);
+    }
+
+    public async Task<HolidayRequestDto> ApproveRequestAsync(
+        string requestId,
+        string accountantId,
+        ApproveHolidayRequestRequestDto dto)
+    {
+        userRoleValidator.EnsureAccountant(accountantId);
+
+        var request = db.HolidayRequests
+            .FirstOrDefault(r => r.HolidayRequestId == requestId);
+
+        if (request is null)
+            throw new ValidationException("Holiday request not found");
+
+        await EnsureRequestHolidaysAsync(
+            request.StartDate,
+            request.EndDate);
+
+        return ApproveRequest(requestId, accountantId, dto);
+    }
+    
+    public async Task<HolidayFundingPreviewDto> GetPendingRequestFundingAsync(
+        string requestId,
+        string accountantId)
+    {
+        userRoleValidator.EnsureAccountant(accountantId);
+
+        var request = db.HolidayRequests
+            .FirstOrDefault(r => r.HolidayRequestId == requestId);
+
+        if (request is null)
+            throw new ValidationException("Holiday request not found");
+
+        if (request.Status != HolidayRequest.Pending)
+            throw new ValidationException("Only pending requests can be reviewed");
+
+        await EnsureRequestHolidaysAsync(
+            request.StartDate,
+            request.EndDate);
+
+        var requestDto = new CreateHolidayRequestRequestDto
+        {
+            AccountType = request.AccountType,
+            StartDate = request.StartDate,
+            EndDate = request.EndDate,
+            Comment = request.Comment
+        };
+
+        var funding = EvaluateFunding(
+            request.UserId,
+            requestDto,
+            request.HolidayRequestId).Preview;
+
+        if (funding.Deduction.TotalHours != request.RequestedHours)
+            throw new ValidationException(
+                "The requested holiday hours have changed. The employee must submit a new request.");
+
+        return funding;
+    }
+
+    private HolidayDeductionPreviewDto PreviewRequest(
         string userId,
         CreateHolidayRequestRequestDto dto,
         string? excludedRequestId = null)
     {
-        if (!db.Users.Any(u => u.UserId == userId && u.Role == UserRoles.Employee))
-        { throw new ValidationException("Employee not found"); }
+        // Validate employee
+        userRoleValidator.EnsureEmployee(userId);
         
-        //Validate request
-        ValidateAccountType(dto.AccountType);
+        // Validate request
+        HolidayAccountTypeValidator.EnsureValid(dto.AccountType);
         ValidateDates(dto.StartDate, dto.EndDate);
         ValidateNoOverlap(
             userId, 
@@ -97,7 +185,9 @@ public class HolidayRequestService(
         var currentDate = date;
         
         // Search upcoming scheduled working days
-        for (int i = 0; i < 366 && countedDays < maxDays; i++)
+        for (int i = 0; 
+             i < 366 && countedDays < maxDays && currentDate <= DanishDate.MaxHolidayDate; 
+             i++)
         {
             if (!holidayDateService.IsNonWorkingDay(currentDate))
             {
@@ -194,7 +284,7 @@ public class HolidayRequestService(
             // are included by HolidayBalanceProjectionService
             bool posted = db.HolidayAccountEntries.Any(e =>
                 e.ReferenceId == request.HolidayRequestId &&
-                e.EntryType == "DEDUCTION");
+                e.EntryType == HolidayAccountEntry.Deduction);
 
             if (posted)
                 continue;
@@ -317,7 +407,7 @@ public class HolidayRequestService(
                  on entry.HolidayAccountId equals account.HolidayAccountId
              where account.UserId == userId
                    && account.AccountType == dto.AccountType
-                   && entry.EntryType == "DEDUCTION"
+                   && entry.EntryType == HolidayAccountEntry.Deduction
                    && entry.EffectiveDate >= dto.StartDate
                    && entry.EffectiveDate <= horizon
              select entry.EffectiveDate)
@@ -428,14 +518,14 @@ public class HolidayRequestService(
                 .ToList());
     }
     
-    public HolidayFundingPreviewDto PreviewFunding(
+    private HolidayFundingPreviewDto PreviewFunding(
         string userId,
         CreateHolidayRequestRequestDto dto)
     {
         return EvaluateFunding(userId, dto).Preview;
     }
 
-    public HolidayRequestDto CreateRequest(
+    private HolidayRequestDto CreateRequest(
         string userId,
         CreateHolidayRequestRequestDto dto)
     {
@@ -472,10 +562,7 @@ public class HolidayRequestService(
 
     public List<HolidayRequestDto> GetMyRequests(string userId)
     {
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-        { throw new ValidationException("Employee not found"); }
+        userRoleValidator.EnsureEmployee(userId);
 
         return db.HolidayRequests
             .Where(r => r.UserId == userId)
@@ -490,9 +577,13 @@ public class HolidayRequestService(
     {
         return db.HolidayRequests
             .Where(r => r.Status == HolidayRequest.Pending)
+            .LoadWith(r => r.Employee)
             .OrderBy(r => r.CreatedAtUtc)
             .ToList()
-            .Select(r => new HolidayRequestDto(r))
+            .Select(r => new HolidayRequestDto(r)
+            {
+                EmployeeUsername = r.Employee.Username,
+            })
             .ToList();
     }
 
@@ -503,13 +594,8 @@ public class HolidayRequestService(
     {
         using var transaction = db.BeginTransaction();
         
-        // Validate Account
-        if (!db.Users.Any(u =>
-                u.UserId == accountantId &&
-                u.Role == UserRoles.Accountant))
-        {
-            throw new ValidationException("Accountant not found");
-        }
+        // Validate Accountant
+        userRoleValidator.EnsureAccountant(accountantId);
         
         // Retrieve the holiday request
         var request = db.HolidayRequests
@@ -577,7 +663,7 @@ public class HolidayRequestService(
         return newAccount.HolidayAccountId;
     }
 
-    public HolidayRequestDto ApproveRequest(
+    private HolidayRequestDto ApproveRequest(
         string requestId,
         string accountantId,
         ApproveHolidayRequestRequestDto dto)
@@ -585,12 +671,7 @@ public class HolidayRequestService(
         using var transaction = db.BeginTransaction();
 
         // 1. Validate Accountant
-        if (!db.Users.Any(u =>
-                u.UserId == accountantId &&
-                u.Role == UserRoles.Accountant))
-        {
-            throw new ValidationException("Accountant not found");
-        }
+        userRoleValidator.EnsureAccountant(accountantId);
 
         // 2. Retrieve request
         var request = db.HolidayRequests
@@ -607,7 +688,7 @@ public class HolidayRequestService(
         // 4. Prevent duplicate ledger posting
         if (db.HolidayAccountEntries.Any(e =>
                 e.ReferenceId == request.HolidayRequestId &&
-                e.EntryType == "DEDUCTION"))
+                e.EntryType == HolidayAccountEntry.Deduction))
         {
             throw new ValidationException("Holiday deductions have already been recorded");
         }
@@ -687,7 +768,7 @@ public class HolidayRequestService(
                 HolidayAccountEntryId = Guid.NewGuid().ToString(),
                 HolidayAccountId = accountId,
                 EffectiveDate = deduction.Date,
-                EntryType = "DEDUCTION",
+                EntryType = HolidayAccountEntry.Deduction,
                 Hours = -deduction.Hours,
                 ReferenceId = request.HolidayRequestId,
                 CreatedAtUtc = DateTime.UtcNow

@@ -2,13 +2,15 @@
 using Infra;
 using LinqToDB;
 using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
 public class HolidayAccountService(
     MyDatabaseConnection db,
     GlobalRuleSetService globalRuleSetService,
-    RulePresetService rulePresetService)
+    RulePresetService rulePresetService,
+    UserRoleValidator userRoleValidator)
 {
     private static DateOnly GetPeriodStart(DateOnly date, int startMonth, int startDay)
     {
@@ -20,7 +22,7 @@ public class HolidayAccountService(
         return start;
     }
 
-    public static DateOnly GetNextDate(DateOnly date, int month, int day)
+    private static DateOnly GetNextDate(DateOnly date, int month, int day)
     {
         var result = new DateOnly(date.Year, month, day);
 
@@ -144,60 +146,9 @@ public class HolidayAccountService(
             .ToList();
     }
 
-    public decimal GetBalance(string accountId)
-    {
-        if (!db.HolidayAccounts.Any(a => a.HolidayAccountId == accountId))
-        { throw new ValidationException("Holiday account not found"); }
-
-        return db.HolidayAccountEntries
-            .Where(e => e.HolidayAccountId == accountId)
-            .Select(e => e.Hours)
-            .ToList()
-            .Sum();
-    }
-
-    public decimal GetRecordedBalanceOnDate(
-        string userId,
-        string accountType,
-        DateOnly date)
-    {
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-        {
-            throw new ValidationException("Employee not found");
-        }
-
-        if (accountType is not (HolidayAccount.Statutory or HolidayAccount.SixthWeek))
-        { throw new ValidationException("Invalid holiday account type"); }
-
-        var accountIds = db.HolidayAccounts
-            .Where(a =>
-                a.UserId == userId &&
-                a.AccountType == accountType &&
-                a.UsagePeriodStart <= date &&
-                a.UsagePeriodEnd >= date)
-            .Select(a => a.HolidayAccountId)
-            .ToList();
-
-        if (accountIds.Count == 0)
-            return 0m;
-
-        return db.HolidayAccountEntries
-            .Where(e =>
-                accountIds.Contains(e.HolidayAccountId) &&
-                e.EffectiveDate <= date)
-            .Select(e => e.Hours)
-            .ToList()
-            .Sum();
-    }
-
     public List<HolidayAccount> GetProjectionAccounts(string userId, DateOnly targetDate)
     {
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-            throw new ValidationException("Employee not found");
+        userRoleValidator.EnsureEmployee(userId);
 
         var accounts = db.HolidayAccounts
             .Where(a => a.UserId == userId)

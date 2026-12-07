@@ -41,7 +41,7 @@ public class WorkingScheduleService(MyDatabaseConnection db)
         if (dto.ValidUntil.HasValue && dto.ValidUntil.Value < dto.ValidFrom)
             throw new ValidationException("ValidUntil cannot be before ValidFrom");
         
-        if (dto.EmploymentType is not ("FullTime" or "PartTime"))
+        if (dto.EmploymentType is not (WorkingSchedule.FullTime or WorkingSchedule.PartTime))
             throw new ValidationException("EmploymentType must be FullTime or PartTime");
 
         decimal weeklyHours = CalculateWeeklyHours(dto);

@@ -2,36 +2,24 @@
 using Infra;
 using LinqToDB;
 using Service.RequestDtos;
-using Service.Security;
+using Service.Utils;
 
 namespace Service;
 
 public class EmployeeAbsenceService(
     MyDatabaseConnection db,
     WorkingScheduleService workingScheduleService,
-    HolidayAccrualService holidayAccrualService)
+    HolidayAccrualService holidayAccrualService,
+    UserRoleValidator userRoleValidator)
 {
     public EmployeeAbsenceDto RecordAbsence(
         string userId,
         string accountantId,
         CreateEmployeeAbsenceRequestDto dto)
     {
-        // Validate Accountant
-        if (!db.Users.Any(u =>
-                u.UserId == accountantId &&
-                u.Role == UserRoles.Accountant))
-        {
-            throw new ValidationException("Accountant not found");
-        }
-
-        // Validate employee
-        if (!db.Users.Any(u =>
-                u.UserId == userId &&
-                u.Role == UserRoles.Employee))
-        {
-            throw new ValidationException("Employee not found");
-        }
-
+        userRoleValidator.EnsureAccountant(accountantId);
+        userRoleValidator.EnsureEmployee(userId);
+        
         // Validate dates
         if (dto.StartDate == default ||
             dto.EndDate == default ||
@@ -39,7 +27,7 @@ public class EmployeeAbsenceService(
         {
             throw new ValidationException("Invalid absence date range");
         }
-
+        
         // Validate absence type
         if (dto.AbsenceType is not (
             EmployeeAbsence.SickPaid or
@@ -48,7 +36,7 @@ public class EmployeeAbsenceService(
         {
             throw new ValidationException("Invalid absence type");
         }
-
+        
         // Validate partial-day absences
         if (dto.AbsentHours.HasValue)
         {
@@ -67,7 +55,7 @@ public class EmployeeAbsenceService(
                     "and cannot exceed scheduled hours");
             }
         }
-
+        
         // Prevent overlapping absence records
         bool overlaps = db.EmployeeAbsences.Any(a =>
             a.UserId == userId &&
@@ -76,7 +64,7 @@ public class EmployeeAbsenceService(
 
         if (overlaps)
             throw new ValidationException("An absence already exists for these dates");
-
+        
         // Determine accrual eligibility
         bool accrualEligible = dto.AbsenceType == EmployeeAbsence.SickPaid;
 
@@ -85,12 +73,12 @@ public class EmployeeAbsenceService(
             EmployeeAbsenceId = Guid.NewGuid().ToString(),
             UserId = userId,
             AbsenceType = dto.AbsenceType,
-
+            
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
-
+            
             AbsentHours = dto.AbsentHours,
-
+            
             AccrualEligible = accrualEligible,
             Comment = dto.Comment?.Trim(),
             RecordedByUserId = accountantId,
@@ -98,9 +86,13 @@ public class EmployeeAbsenceService(
         };
 
         using var transaction = db.BeginTransaction();
+
         db.Insert(absence);
+        
         holidayAccrualService.AdjustPostedAccrualForAbsence(absence);
+
         transaction.Commit();
+        
         return new EmployeeAbsenceDto(absence);
     }
 

@@ -12,18 +12,9 @@ namespace API.Controllers;
 public class HolidayDateController(HolidayDateService service) : ControllerBase
 {
     [HttpGet("{year}")]
-    public List<HolidayDateDto> GetHolidays(int year)
+    public async Task<List<HolidayDateDto>> GetHolidays(int year)
     {
-        return service.GetHolidays(year);
-    }
-
-    [Authorize(Roles = UserRoles.Admin)]
-    [HttpPost("import/{year}")]
-    public async Task<IActionResult> ImportPublicHolidays(int year)
-    {
-        int imported = await service.ImportPublicHolidays(year);
-        
-        return Ok(new { Imported = imported });
+        return await service.GetHolidaysAsync(year);
     }
 
     [Authorize(Roles = UserRoles.Admin)]

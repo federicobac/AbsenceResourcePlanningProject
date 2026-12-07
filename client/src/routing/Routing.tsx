@@ -1,0 +1,71 @@
+import {
+    createBrowserRouter,
+    type RouteObject,
+    RouterProvider
+} from "react-router";
+
+import App from "@/App.tsx";
+import { LoginPage } from "@/pages/LoginPage.tsx";
+import { AppLayout } from "@/components/AppLayout.tsx";
+import { ProtectedRoute } from "@/routing/ProtectedRoute.tsx";
+import { RoleRoute } from "@/routing/RoleRoute.tsx";
+import {SharedHolidayCalendar} from "@/components/SharedHolidayCalendar.tsx";
+import {HolidaysPage} from "@/pages/HolidaysPage.tsx";
+import {AccountantPage} from "@/pages/AccountantPage.tsx";
+import {AdminPage} from "@/pages/AdminPage.tsx";
+
+const routes: RouteObject[] = [
+    {
+        path: "/login",
+        element: <LoginPage />
+    },
+    {
+        path: "/",
+        element: (
+            <ProtectedRoute>
+                <AppLayout />
+            </ProtectedRoute>
+        ),
+        children: [
+            {
+                index: true,
+                element: (
+                    <>
+                        <App />
+                        <SharedHolidayCalendar />
+                    </>
+                )
+            },
+            {
+                path: "holidays",
+                element: (
+                    <RoleRoute allowedRoles={["Employee"]}>
+                        <HolidaysPage />
+                    </RoleRoute>
+                )
+            },
+            {
+                path: "accountant",
+                element: (
+                    <RoleRoute allowedRoles={["Accountant"]}>
+                        <AccountantPage />
+                    </RoleRoute>
+                )
+            },
+            {
+                path: "admin",
+                element: (
+                    <RoleRoute allowedRoles={["Admin"]}>
+                        <AdminPage />
+                    </RoleRoute>
+                )
+            }
+        ]
+    }
+];
+
+const router = createBrowserRouter(routes);
+
+export function Routing() {
+    return <RouterProvider router={router} />;
+}

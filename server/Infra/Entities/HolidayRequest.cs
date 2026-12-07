@@ -24,4 +24,7 @@ public class HolidayRequest
     public DateTime? ReviewedAtUtc { get; set; }
     public string? ReviewComment { get; set; }
     public bool DebtAuthorized { get; set; }
+    
+    [Association(ThisKey = nameof(UserId), OtherKey = nameof(User.UserId))]
+    public User Employee { get; set; }
 }
