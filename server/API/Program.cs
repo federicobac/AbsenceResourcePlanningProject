@@ -65,3 +65,6 @@ app.MapControllers();
 app.UseOpenApi();
 app.UseSwaggerUi();
 app.Run();
+
+// Accessible entry-point type to locate the app for testing
+public partial class Program { }
