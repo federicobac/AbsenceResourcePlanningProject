@@ -7,9 +7,9 @@ import type {HolidayBalanceOverviewDto} from "../Api.ts";
 import {api} from "@/apiClient.ts";
 
 function formatHours (hours?: number) {
-    return `${(hours ?? 0).toFixed(2)}h`
+    return `${(hours ?? 0).toFixed(2)} h`
 }
-function EmployeeDasdboard(){
+function EmployeeDashdboard(){
     const [overview, setOverview] =
     useState<HolidayBalanceOverviewDto | null>(null);
 
@@ -181,7 +181,7 @@ function EmployeeDasdboard(){
 export function App() {
     const {user} = useAuth();
     if (user?.role === "Employee") {
-        return <EmployeeDasdboard/>;
+        return <EmployeeDashdboard/>;
     }
     if (user?.role === "Accountant") {
         return (
