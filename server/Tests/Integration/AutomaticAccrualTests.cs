@@ -4,7 +4,6 @@ using System.Net.Http.Json;
 using Infra;
 using LinqToDB;
 using Microsoft.Extensions.DependencyInjection;
-using Service;
 using Service.RequestDtos;
 using Service.Security;
 using Service.Utils;
