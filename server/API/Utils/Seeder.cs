@@ -26,6 +26,7 @@ public class Seeder(
         db.CreateTable<HolidayTransferRequest>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<EmployeeAbsence>(tableOptions: TableOptions.CreateIfNotExists);
         db.CreateTable<PublicHolidayImportYear>(tableOptions: TableOptions.CreateIfNotExists);
+        db.CreateTable<AccrualPostingMonth>(tableOptions: TableOptions.CreateIfNotExists);
         
         // Seed Global Rule Sets
         if (!db.GlobalRuleSets.Any())

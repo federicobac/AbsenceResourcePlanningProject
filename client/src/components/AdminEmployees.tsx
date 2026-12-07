@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
-import type { CreateWorkingScheduleRequestDto, HolidayAccountEntryDto, UserDto } from "../../Api.ts";
+import type { CreateWorkingScheduleRequestDto, UserDto } from "../../Api.ts";
 import { api } from "@/apiClient.ts";
 import { AdminWorkingSchedules } from "@/components/AdminWorkingSchedules.tsx";
 
@@ -27,27 +27,6 @@ function apiTime(time: string) {
     return time ? `${time}:00` : null;
 }
 
-function accountTypeLabel(type?: string) {
-    if (type === "STATUTORY") return "Statutory holiday (Weeks 1–5)";
-    if (type === "SIXTH_WEEK") return "Sixth week";
-    return type ?? "Unknown";
-}
-
-function latestCompletedMonthDenmark() {
-    const currentMonth = new Intl.DateTimeFormat("sv-SE", {
-        timeZone: "Europe/Copenhagen",
-        year: "numeric",
-        month: "2-digit"
-    }).format(new Date());
-
-    const year = Number(currentMonth.slice(0, 4));
-    const month = Number(currentMonth.slice(5, 7));
-
-    return month === 1
-        ? `${year - 1}-12`
-        : `${year}-${String(month - 1).padStart(2, "0")}`;
-}
-
 export function AdminEmployees() {
     const [users, setUsers] = useState<UserDto[]>([]);
     const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
@@ -67,11 +46,6 @@ export function AdminEmployees() {
     const [editEmail, setEditEmail] = useState("");
     const [editPassword, setEditPassword] = useState("");
     const [employeeAction, setEmployeeAction] = useState<"save" | "delete" | null>(null);
-
-    const [accrualMonth, setAccrualMonth] = useState(latestCompletedMonthDenmark);
-    const [accrualPosting, setAccrualPosting] = useState(false);
-    const [accrualEntries, setAccrualEntries] = useState<HolidayAccountEntryDto[] | null>(null);
-    const [accrualAccountTypes, setAccrualAccountTypes] = useState<Record<string, string>>({});
 
     const selectedEmployee = users.find(
         user => user.userId === selectedEmployeeId && user.role === "Employee"
@@ -101,8 +75,6 @@ export function AdminEmployees() {
         setEditUsername(user.username ?? "");
         setEditEmail(user.email ?? "");
         setEditPassword("");
-        setAccrualMonth(latestCompletedMonthDenmark());
-        setAccrualEntries(null);
     }
 
     function closeEmployeeEditor() {
@@ -110,57 +82,6 @@ export function AdminEmployees() {
         setEditUsername("");
         setEditEmail("");
         setEditPassword("");
-        setAccrualEntries(null);
-    }
-
-    async function handlePostAccrual(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        if (!selectedEmployee?.userId || !accrualMonth || accrualPosting) return;
-
-        if (accrualMonth > latestCompletedMonthDenmark()) {
-            toast.error("Only completed months can be posted.");
-            return;
-        }
-
-        if (!window.confirm(
-            `Post monthly accrual for ${selectedEmployee.username} (${accrualMonth})?`
-        )) return;
-
-        setAccrualPosting(true);
-        setAccrualEntries(null);
-        setAccrualAccountTypes({});
-
-        try {
-            const response = await api.api.holidayAccountPostMonthlyAccrual(
-                selectedEmployee.userId,
-                `${accrualMonth}-01`
-            );
-
-            setAccrualEntries(response.data);
-            toast.success(response.data.length > 0
-                ? `${response.data.length} accrual entry/entries posted.`
-                : "No new accrual entries were posted.");
-
-            try {
-                const accountsResponse = await api.api.holidayAccountGetEmployeeAccounts(
-                    selectedEmployee.userId
-                );
-                const accountTypes: Record<string, string> = {};
-                for (const account of accountsResponse.data) {
-                    if (account.holidayAccountId && account.accountType) {
-                        accountTypes[account.holidayAccountId] = account.accountType;
-                    }
-                }
-                setAccrualAccountTypes(accountTypes);
-            } catch (error) {
-                console.error("Unable to load account types:", error);
-            }
-        } catch (error) {
-            console.error(error);
-            toast.error("Unable to post monthly accrual.");
-        } finally {
-            setAccrualPosting(false);
-        }
     }
 
     async function handleUpdate(event: FormEvent<HTMLFormElement>) {
@@ -433,7 +354,6 @@ export function AdminEmployees() {
                                             type="button"
                                             className="button secondary"
                                             aria-pressed={selectedEmployeeId === user.userId}
-                                            disabled={accrualPosting}
                                             onClick={() => selectEmployee(user)}
                                         >
                                             {selectedEmployeeId === user.userId ? "Selected" : "Manage"}
@@ -478,12 +398,12 @@ export function AdminEmployees() {
 
                             <div className="form-actions">
                                 <button type="button" className="button danger"
-                                        disabled={employeeAction !== null || accrualPosting}
+                                        disabled={employeeAction !== null}
                                         onClick={() => void handleDelete()}>
                                     {employeeAction === "delete" ? "Deleting..." : "Delete employee"}
                                 </button>
                                 <button type="button" className="button secondary"
-                                        disabled={employeeAction !== null || accrualPosting}
+                                        disabled={employeeAction !== null}
                                         onClick={closeEmployeeEditor}>
                                     Close
                                 </button>
@@ -500,75 +420,6 @@ export function AdminEmployees() {
                             employeeId={selectedEmployee.userId}
                         />
                     )}
-
-                    <section className="card" aria-label="Monthly accrual" style={{ marginTop: 20 }}>
-                        <div className="section-heading">
-                            <div>
-                                <h2>Monthly accrual</h2>
-                                <p>Post holiday accrual for a completed month for {selectedEmployee.username}.</p>
-                            </div>
-                        </div>
-
-                        <form onSubmit={event => void handlePostAccrual(event)}>
-                            <div className="card-grid">
-                                <label className="field">
-                                    Accrual month
-                                    <input
-                                        type="month"
-                                        required
-                                        max={latestCompletedMonthDenmark()}
-                                        value={accrualMonth}
-                                        onChange={event => {
-                                            setAccrualMonth(event.target.value);
-                                            setAccrualEntries(null);
-                                        }}
-                                    />
-                                </label>
-                            </div>
-
-                            <p className="muted">
-                                This records accrual in the holiday-account ledger. Reposting a month
-                                skips entries already recorded for that account and month.
-                            </p>
-
-                            <div className="form-actions">
-                                <button
-                                    type="submit"
-                                    className="button"
-                                    disabled={accrualPosting || employeeAction !== null || !accrualMonth}
-                                >
-                                    {accrualPosting ? "Posting..." : "Post monthly accrual"}
-                                </button>
-                            </div>
-                        </form>
-
-                        {accrualEntries !== null && (
-                            accrualEntries.length === 0
-                                ? <p className="empty-state">No new entries for this month.</p>
-                                : (
-                                    <div className="table-wrapper" style={{ marginTop: 16 }}>
-                                        <table>
-                                            <thead>
-                                            <tr>
-                                                <th>Effective date</th>
-                                                <th>Account type</th>
-                                                <th>Hours posted</th>
-                                            </tr>
-                                            </thead>
-                                            <tbody>
-                                            {accrualEntries.map(entry => (
-                                                <tr key={entry.holidayAccountEntryId}>
-                                                    <td>{entry.effectiveDate}</td>
-                                                    <td>{accountTypeLabel(accrualAccountTypes[entry.holidayAccountId ?? ""])}</td>
-                                                    <td>{(entry.hours ?? 0).toFixed(2)} h</td>
-                                                </tr>
-                                            ))}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                )
-                        )}
-                    </section>
                 </>
             )}
         </div>

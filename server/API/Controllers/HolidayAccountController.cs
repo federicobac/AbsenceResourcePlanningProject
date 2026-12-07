@@ -45,16 +45,8 @@ public class HolidayAccountController(
             dto.StartDate,
             dto.EndDate));
     }
-
-    [Authorize(Roles = UserRoles.Admin)]
-    [HttpPost("accrual/user/{userId}/{monthStart}")]
-    public List<HolidayAccountEntryDto> PostMonthlyAccrual(
-        string userId,
-        DateOnly monthStart)
-    {
-        return accrualService.PostCompletedMonth(userId, monthStart);
-    }
-
+    
+    
     [Authorize(Roles = UserRoles.Employee)]
     [HttpGet("overview/me")]
     public ActionResult<HolidayBalanceOverviewDto> GetMyOverview(

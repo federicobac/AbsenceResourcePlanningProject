@@ -50,6 +50,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 await app.InitializePublicHolidaysAsync();
+app.InitializeAutomaticAccrual();
 
 app.UseExceptionHandler();
 app.UseCors(config => config.WithOrigins("http://localhost:3000").AllowAnyHeader().AllowAnyMethod());
