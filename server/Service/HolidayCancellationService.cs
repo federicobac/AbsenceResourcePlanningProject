@@ -100,7 +100,6 @@ public class HolidayCancellationService(
             .ToList();
     }
     
-
     public HolidayCancellationRequestDto RejectCancellation(
         string cancellationId,
         string accountantId,

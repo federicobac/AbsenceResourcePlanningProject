@@ -16,6 +16,5 @@ namespace Service.RequestDtos;
         nameof(HolidayRequest.ReviewComment),
         nameof(HolidayRequest.DebtAuthorized),
         nameof(HolidayRequest.Employee)
-        
     ])]
 public partial class CreateHolidayRequestRequestDto;

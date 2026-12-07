@@ -49,7 +49,7 @@ public class HolidayAccrualService(
 
         return sixthWeekAnnualHours / 12m / daysInMonth;
     }
-    
+
     public decimal CalculateAccruedHours(
         string userId,
         HolidayAccount account,

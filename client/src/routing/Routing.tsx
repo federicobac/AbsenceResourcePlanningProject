@@ -13,6 +13,7 @@ import {SharedHolidayCalendar} from "@/components/SharedHolidayCalendar.tsx";
 import {HolidaysPage} from "@/pages/HolidaysPage.tsx";
 import {AccountantPage} from "@/pages/AccountantPage.tsx";
 import {AdminPage} from "@/pages/AdminPage.tsx";
+
 const routes: RouteObject[] = [
     {
         path: "/login",
@@ -39,7 +40,7 @@ const routes: RouteObject[] = [
                 path: "holidays",
                 element: (
                     <RoleRoute allowedRoles={["Employee"]}>
-                        <HolidaysPage/>
+                        <HolidaysPage />
                     </RoleRoute>
                 )
             },

@@ -25,8 +25,8 @@ public class UserRoleValidator(MyDatabaseConnection db)
             throw new ValidationException("Accountant not found");
         }
     }
-
     
+    // For future-proof, although Admin authorization already handled by API controllers
     public void EnsureAdmin(string userId)
     {
         if (!db.Users.Any(u =>

@@ -20,13 +20,9 @@ public class HolidayCancellationRequest
     public DateTime? ReviewedAtUtc { get; set; }
     public string? ReviewComment { get; set; }
     
-    [Association(
-        ThisKey = nameof(UserId),
-        OtherKey = nameof(User.UserId))]
+    [Association(ThisKey = nameof(UserId), OtherKey = nameof(User.UserId))]
     public User Employee { get; set; }
     
-    [Association(
-        ThisKey= nameof(HolidayRequestId),
-        OtherKey = nameof(HolidayRequest.HolidayRequestId))]
+    [Association(ThisKey = nameof(HolidayRequestId), OtherKey = nameof(HolidayRequest.HolidayRequestId))]
     public HolidayRequest Holiday { get; set; }
 }

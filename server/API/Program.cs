@@ -40,7 +40,6 @@ builder.Services.AddCors();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<MyExceptionHandler>();
 
-
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -50,10 +49,15 @@ using (var scope = app.Services.CreateScope())
 }
 
 await app.InitializePublicHolidaysAsync();
+
 app.InitializeAutomaticAccrual();
 
 app.UseExceptionHandler();
-app.UseCors(config => config.WithOrigins("http://localhost:3000").AllowAnyHeader().AllowAnyMethod());
+
+app.UseCors(config =>
+    config.WithOrigins("http://localhost:3000")
+        .AllowAnyHeader()
+        .AllowAnyMethod());
 
 app.UseAuthentication();
 app.UseAuthorization();

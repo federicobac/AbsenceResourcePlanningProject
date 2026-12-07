@@ -4,7 +4,6 @@ using LinqToDB;
 using Service.RequestDtos;
 using Service.Utils;
 
-
 namespace Service;
 
 public class HolidayTransferService(
@@ -15,7 +14,7 @@ public class HolidayTransferService(
     WorkingScheduleService workingScheduleService,
     HolidayAccountService holidayAccountService,
     UserRoleValidator userRoleValidator)
-{ 
+{
     private decimal GetAverageWeeklyHours(
         HolidayAccount account,
         DateOnly throughDate)
@@ -98,7 +97,7 @@ public class HolidayTransferService(
             month = rules.SixthWeekTransferDeadlineMonth;
             day = rules.SixthWeekTransferDeadlineDay;
         }
-        
+
         var deadline = new DateOnly(
             account.UsagePeriodEnd.Year,
             month,
@@ -320,7 +319,6 @@ public class HolidayTransferService(
             })
             .ToList();
     }
-    
     
     public HolidayTransferRequestDto RejectTransfer(
         string transferId,

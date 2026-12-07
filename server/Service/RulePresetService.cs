@@ -7,7 +7,7 @@ using Service.Utils;
 namespace Service;
 
 public class RulePresetService(MyDatabaseConnection db)
-{
+{ 
     private static void EnsureScheduled(RulePresetPeriod period)
     {
         if (period.ValidFrom <= DanishDate.Today())

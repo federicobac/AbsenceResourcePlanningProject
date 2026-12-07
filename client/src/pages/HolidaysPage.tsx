@@ -21,17 +21,15 @@ export function HolidaysPage() {
         comment: ""
     });
 
-    const [preview, setPreview] =
-        useState<HolidayFundingPreviewDto | null>(null);
+    const [preview, setPreview] = useState<HolidayFundingPreviewDto | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
 
     const [requests, setRequests] = useState<HolidayRequestDto[]>([]);
     const [isLoadingRequests, setIsLoadingRequests] = useState(true);
     const [requestsError, setRequestsError] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const [isLoading, setIsLoading] = useState(false);
-
-    // Denmark-local date, matching the backend.
+    // Denmark-local date, matching the backend
     const today = new Intl.DateTimeFormat("sv-SE", {
         timeZone: "Europe/Copenhagen",
         year: "numeric",
@@ -39,7 +37,7 @@ export function HolidaysPage() {
         day: "2-digit"
     }).format(new Date());
 
-    // Rolling three-year limit.
+    // Rolling three-year limit
     const maxYear = Number(today.slice(0, 4)) + 3;
     const month = Number(today.slice(5, 7));
     const day = Number(today.slice(8, 10));
@@ -49,13 +47,12 @@ export function HolidaysPage() {
         new Date(Date.UTC(maxYear, month, 0)).getUTCDate()
     );
 
-    const maxDate =
-        `${maxYear}-${today.slice(5, 7)}-${String(maxDay).padStart(2, "0")}`;
+    const maxDate = `${maxYear}-${today.slice(5, 7)}-${String(maxDay).padStart(2, "0")}`;
 
     function updateForm(changes: Partial<CreateHolidayRequestRequestDto>) {
         setForm(current => ({...current, ...changes}));
 
-        // Previously calculated previews are no longer valid.
+        // Previously calculated previews are no longer valid
         setPreview(null);
     }
 
@@ -389,6 +386,7 @@ export function HolidaysPage() {
                             ))}
                             </tbody>
                         </table>
+
                         <div className="form-actions">
                             <button
                                 type="button"
@@ -403,6 +401,7 @@ export function HolidaysPage() {
                     </div>
                 </>
             )}
+
             <hr />
 
             <div className="section-heading">
@@ -493,6 +492,7 @@ export function HolidaysPage() {
             />
 
             <HolidayTransfers />
+
         </section>
     );
 }

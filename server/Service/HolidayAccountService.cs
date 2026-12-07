@@ -145,7 +145,6 @@ public class HolidayAccountService(
             .Select(a => new HolidayAccountDto(a))
             .ToList();
     }
-    
 
     public List<HolidayAccount> GetProjectionAccounts(string userId, DateOnly targetDate)
     {

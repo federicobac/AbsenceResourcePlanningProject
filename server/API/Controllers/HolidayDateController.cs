@@ -16,7 +16,7 @@ public class HolidayDateController(HolidayDateService service) : ControllerBase
     {
         return await service.GetHolidaysAsync(year);
     }
-    
+
     [Authorize(Roles = UserRoles.Admin)]
     [HttpPost("company")]
     public HolidayDateDto CreateCompanyHoliday(

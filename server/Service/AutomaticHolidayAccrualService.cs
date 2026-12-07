@@ -12,7 +12,7 @@ public class AutomaticHolidayAccrualService(
     HolidayAccrualService accrualService,
     ILogger<AutomaticHolidayAccrualService> logger)
 {
-    // Serializes startup and on-demand posting within this API process.
+    // Serializes startup and on-demand posting within this API process
     private static readonly object PostingLock = new();
 
     public void EnsureAllEmployees()
@@ -64,10 +64,10 @@ public class AutomaticHolidayAccrualService(
 
             try
             {
-                // Reuses existing rules, schedule, absence, ledger and duplicate checks.
+                // Reuses existing rules, schedule, absence, ledger and duplicate checks
                 accrualService.PostCompletedMonth(userId, month);
 
-                // A failed month is never marked complete; a later request can retry.
+                // A failed month is never marked complete; a later request can retry
                 db.Insert(new AccrualPostingMonth
                 {
                     UserId = userId,
@@ -78,7 +78,7 @@ public class AutomaticHolidayAccrualService(
             catch (ValidationException ex)
             {
                 // Missing schedule periods and invalid historical data remain unresolved;
-                // we do not invent accrual rules to cover them.
+                // we do not invent accrual rules to cover them
                 logger.LogWarning(ex,
                     "Automatic accrual posting skipped for employee {UserId}, month {Month}",
                     userId, month);

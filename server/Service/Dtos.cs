@@ -41,8 +41,7 @@ public record HolidayDeductionPreviewDto(
     List<HolidayDeductionDayDto> Days
 );
 
-[Facet(sourceType: typeof(HolidayRequest),
-    exclude: nameof(HolidayRequest.Employee))]
+[Facet(sourceType: typeof(HolidayRequest), exclude: nameof(HolidayRequest.Employee))]
 public partial class HolidayRequestDto
 {
     public string? EmployeeUsername { get; set; }

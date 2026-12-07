@@ -12,6 +12,7 @@ public class HolidayCalendarService(
         DateOnly startDate,
         DateOnly endDate)
     {
+        // 1. Validate dates
         if (startDate == default || endDate == default)
             throw new ValidationException(
                 "Start and end dates are required");
@@ -26,6 +27,7 @@ public class HolidayCalendarService(
             startDate,
             endDate);
 
+        // 2. Retrieve approved employee holidays
         var approvedHolidays =
             (from holiday in db.HolidayRequests
                 join employee in db.Users
@@ -49,6 +51,7 @@ public class HolidayCalendarService(
                 h.EndDate))
             .ToList();
 
+        // 3. Retrieve public and company holidays
         var nonWorkingDays = db.HolidayDates
             .Where(h =>
                 h.Date >= startDate &&
@@ -57,7 +60,8 @@ public class HolidayCalendarService(
             .ToList()
             .Select(h => new HolidayDateDto(h))
             .ToList();
-        
+
+        // 4. Return the complete calendar
         return new SharedHolidayCalendarDto(
             startDate,
             endDate,

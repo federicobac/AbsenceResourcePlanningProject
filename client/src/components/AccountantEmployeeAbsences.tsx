@@ -8,7 +8,7 @@ type Props = {
     onAbsenceRecorded: () => void;
 };
 
-export function AccountantEmployeeAbsences({ employeeId,onAbsenceRecorded }: Props) {
+export function AccountantEmployeeAbsences({employeeId, onAbsenceRecorded}: Props) {
     const [absences, setAbsences] = useState<EmployeeAbsenceDto[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -21,8 +21,7 @@ export function AccountantEmployeeAbsences({ employeeId,onAbsenceRecorded }: Pro
 
     const [submitting, setSubmitting] = useState(false);
 
-    const [reload, setReload] = useState(0);
-
+    const [reload,setReload] = useState(0);
 
     useEffect(() => {
         let active = true;
@@ -51,7 +50,7 @@ export function AccountantEmployeeAbsences({ employeeId,onAbsenceRecorded }: Pro
         return () => {
             active = false;
         };
-    }, [employeeId,reload]);
+    }, [employeeId, reload]);
 
     async function handleRecordAbsence(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -101,6 +100,7 @@ export function AccountantEmployeeAbsences({ employeeId,onAbsenceRecorded }: Pro
 
     return (
         <section aria-label="Employee absences">
+
             <div className="section-heading">
                 <div>
                     <h2>Register absence</h2>
@@ -202,6 +202,7 @@ export function AccountantEmployeeAbsences({ employeeId,onAbsenceRecorded }: Pro
                 </div>
 
             </form>
+
             <div className="section-heading">
                 <div>
                     <h2>Absence history</h2>

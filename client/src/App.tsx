@@ -1,28 +1,27 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import type { HolidayBalanceOverviewDto } from "../Api.ts";
+import { api } from "@/apiClient.ts";
+import { useAuth } from "@/AuthContext.tsx";
 
-import {Link} from "react-router";
-import {useAuth} from "@/AuthContext.tsx";
-import {useEffect, useState} from "react";
-import type {HolidayBalanceOverviewDto} from "../Api.ts";
-import {api} from "@/apiClient.ts";
-
-function formatHours (hours?: number) {
-    return `${(hours ?? 0).toFixed(2)} h`
+function formatHours(hours?: number) {
+    return `${(hours ?? 0).toFixed(2)} h`;
 }
-function EmployeeDashboard(){
-    const [overview, setOverview] =
-    useState<HolidayBalanceOverviewDto | null>(null);
 
+function EmployeeDashboard() {
+    const [overview, setOverview] = useState<HolidayBalanceOverviewDto | null>(null);
     const [projectionDate, setProjectionDate] = useState("");
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState("");
 
     useEffect(() => {
         let cancelled = false;
+
         setIsLoading(true);
         setError("");
 
         api.api.holidayAccountGetMyOverview(
-            projectionDate ? {projectionDate} :undefined
+            projectionDate ? { projectionDate } : undefined
         )
             .then(response => {
                 if (!cancelled) {
@@ -32,18 +31,20 @@ function EmployeeDashboard(){
             .catch(error => {
                 if (!cancelled) {
                     console.error(error);
-                    setError("Unable to load holiday balances");
+                    setError("Unable to load holiday balances.");
                 }
             })
-            .finally(()=>{
+            .finally(() => {
                 if (!cancelled) {
                     setIsLoading(false);
                 }
             });
+
         return () => {
             cancelled = true;
         };
     }, [projectionDate]);
+
     return (
         <>
             <section className="panel">
@@ -178,10 +179,12 @@ function EmployeeDashboard(){
 }
 
 export function App() {
-    const {user} = useAuth();
+    const { user } = useAuth();
+
     if (user?.role === "Employee") {
-        return <EmployeeDashboard/>;
+        return <EmployeeDashboard />;
     }
+
     if (user?.role === "Accountant") {
         return (
             <section className="panel">
@@ -202,7 +205,7 @@ export function App() {
         );
     }
 
-    if (user?.role === "Admin"){
+    if (user?.role === "Admin") {
         return (
             <section className="panel">
                 <div className="section-heading">
@@ -222,7 +225,7 @@ export function App() {
         );
     }
 
-    return <p>Unsupported user role</p>;
+    return <p>Unsupported user role.</p>;
 }
 
 export default App;

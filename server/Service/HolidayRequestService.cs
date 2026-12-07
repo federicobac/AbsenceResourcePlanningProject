@@ -15,7 +15,7 @@ public class HolidayRequestService(
     HolidayDateService holidayDateService,
     HolidayAccountService holidayAccountService,
     UserRoleValidator userRoleValidator)
-{ 
+{
     private async Task EnsureRequestHolidaysAsync(
         DateOnly startDate,
         DateOnly endDate)
@@ -31,6 +31,7 @@ public class HolidayRequestService(
             startDate,
             throughDate);
     }
+    
     private static void ValidateDates(DateOnly startDate, DateOnly endDate)
     {
         if (startDate == default || endDate == default) 
@@ -60,8 +61,7 @@ public class HolidayRequestService(
         if (overlaps)
             throw new ValidationException("An existing holiday request overlaps these dates");
     }
-
-   
+    
     public async Task<HolidayDeductionPreviewDto> PreviewRequestAsync(
         string userId,
         CreateHolidayRequestRequestDto dto)
@@ -147,14 +147,16 @@ public class HolidayRequestService(
 
         return funding;
     }
+
     private HolidayDeductionPreviewDto PreviewRequest(
         string userId,
         CreateHolidayRequestRequestDto dto,
         string? excludedRequestId = null)
     {
+        // Validate employee
         userRoleValidator.EnsureEmployee(userId);
         
-        //Validate request
+        // Validate request
         HolidayAccountTypeValidator.EnsureValid(dto.AccountType);
         ValidateDates(dto.StartDate, dto.EndDate);
         ValidateNoOverlap(
@@ -183,7 +185,9 @@ public class HolidayRequestService(
         var currentDate = date;
         
         // Search upcoming scheduled working days
-        for (int i = 0; i < 366 && countedDays < maxDays && currentDate <= DanishDate.MaxHolidayDate; i++)
+        for (int i = 0; 
+             i < 366 && countedDays < maxDays && currentDate <= DanishDate.MaxHolidayDate; 
+             i++)
         {
             if (!holidayDateService.IsNonWorkingDay(currentDate))
             {
@@ -578,7 +582,7 @@ public class HolidayRequestService(
             .ToList()
             .Select(r => new HolidayRequestDto(r)
             {
-                EmployeeUsername = r.Employee.Username
+                EmployeeUsername = r.Employee.Username,
             })
             .ToList();
     }
@@ -590,6 +594,7 @@ public class HolidayRequestService(
     {
         using var transaction = db.BeginTransaction();
         
+        // Validate Accountant
         userRoleValidator.EnsureAccountant(accountantId);
         
         // Retrieve the holiday request
@@ -665,6 +670,7 @@ public class HolidayRequestService(
     {
         using var transaction = db.BeginTransaction();
 
+        // 1. Validate Accountant
         userRoleValidator.EnsureAccountant(accountantId);
 
         // 2. Retrieve request

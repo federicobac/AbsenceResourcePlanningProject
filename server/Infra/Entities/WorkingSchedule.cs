@@ -6,6 +6,7 @@ public class WorkingSchedule
 {
     public const string FullTime = "FullTime";
     public const string PartTime = "PartTime";
+    
     [PrimaryKey] public string WorkingScheduleId { get; set; }
     public string UserId { get; set; }
     public DateOnly ValidFrom { get; set; }

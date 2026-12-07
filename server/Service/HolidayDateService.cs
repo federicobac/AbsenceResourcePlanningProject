@@ -11,92 +11,89 @@ public class HolidayDateService(
     MyDatabaseConnection db,
     HttpClient httpClient)
 {
-    private static readonly SemaphoreSlim ImportLock = new(1, 1); 
+    private static readonly SemaphoreSlim ImportLock = new(1, 1);
     
+    // Call public holiday API
     public async Task EnsurePublicHolidaysAsync(
-    DateOnly startDate,
-    DateOnly endDate)
-{
-    if (startDate == default ||
-        endDate == default ||
-        endDate < startDate)
-        throw new ValidationException("Invalid holiday date range");
-
-    for (int year = startDate.Year; year <= endDate.Year; year++)
+        DateOnly startDate, 
+        DateOnly endDate)
     {
-        if (db.PublicHolidayImportYears.Any(y => y.Year == year))
-            continue;
+        if (startDate == default ||
+            endDate == default ||
+            endDate < startDate)
+            throw new ValidationException("Invalid holiday date range");
 
-        await ImportLock.WaitAsync();
-
-        try
+        for (int year = startDate.Year; year <= endDate.Year; year++)
         {
             if (db.PublicHolidayImportYears.Any(y => y.Year == year))
                 continue;
 
-            var url = $"https://nagerholidays.com/api/v4/Holidays/DK/{year}";
+            await ImportLock.WaitAsync();
 
-            var holidays = await httpClient
-                .GetFromJsonAsync<List<NagerHolidayResponse>>(url);
-
-            if (holidays is null)
-                throw new ValidationException(
-                    $"Could not retrieve Danish public holidays for {year}");
-
-            var publicHolidays = holidays
-                .Where(h =>
-                    h.NationalHoliday &&
-                    h.HolidayTypes.Contains("Public"))
-                .ToList();
-
-            if (publicHolidays.Count == 0)
-                throw new ValidationException(
-                    $"No Danish public holidays found for {year}");
-
-            using var transaction = db.BeginTransaction();
-
-            foreach (var holiday in publicHolidays)
+            try
             {
-                bool exists = db.HolidayDates.Any(h =>
-                    h.Date == holiday.Date &&
-                    h.Type == "Public");
-
-                if (exists)
+                if (db.PublicHolidayImportYears.Any(y => y.Year == year))
                     continue;
 
-                db.Insert(new HolidayDate
+                var url = $"https://nagerholidays.com/api/v4/Holidays/DK/{year}";
+
+                var holidays = await httpClient
+                    .GetFromJsonAsync<List<NagerHolidayResponse>>(url);
+
+                if (holidays is null)
+                    throw new ValidationException($"Could not retrieve Danish public holidays for {year}");
+
+                var publicHolidays = holidays
+                    .Where(h =>
+                        h.NationalHoliday &&
+                        h.HolidayTypes.Contains("Public"))
+                    .ToList();
+
+                if (publicHolidays.Count == 0)
+                    throw new ValidationException($"No Danish public holidays found for {year}");
+
+                using var transaction = db.BeginTransaction();
+
+                foreach (var holiday in publicHolidays)
                 {
-                    HolidayDateId = Guid.NewGuid().ToString(),
-                    Date = holiday.Date,
-                    Name = holiday.Name,
-                    Type = "Public"
+                    bool exists = db.HolidayDates.Any(h =>
+                        h.Date == holiday.Date &&
+                        h.Type == "Public");
+
+                    if (exists)
+                        continue;
+
+                    db.Insert(new HolidayDate
+                    {
+                        HolidayDateId = Guid.NewGuid().ToString(),
+                        Date = holiday.Date,
+                        Name = holiday.Name,
+                        Type = "Public"
+                    });
+                }
+
+                db.Insert(new PublicHolidayImportYear
+                {
+                    Year = year,
+                    ImportedAtUtc = DateTime.UtcNow
                 });
+
+                transaction.Commit();
             }
-
-            db.Insert(new PublicHolidayImportYear
+            catch (HttpRequestException ex)
             {
-                Year = year,
-                ImportedAtUtc = DateTime.UtcNow
-            });
-
-            transaction.Commit();
-        }
-        catch (HttpRequestException ex)
-        {
-            throw new ValidationException(
-                $"Could not retrieve Danish public holidays for {year}", ex);
-        }
-        catch (TaskCanceledException ex)
-        {
-            throw new ValidationException(
-                $"Public holiday retrieval timed out for {year}", ex);
-        }
-        finally
-        {
-            ImportLock.Release();
+                throw new ValidationException($"Could not retrieve Danish public holidays for {year}", ex);
+            }
+            catch (TaskCanceledException ex)
+            {
+                throw new ValidationException($"Public holiday retrieval timed out for {year}", ex);
+            }
+            finally
+            {
+                ImportLock.Release();
+            }
         }
     }
-}
     
     public async Task<List<HolidayDateDto>> GetHolidaysAsync(int year)
     {
@@ -120,7 +117,7 @@ public class HolidayDateService(
             .Select(h => new HolidayDateDto(h))
             .ToList();
     }
-    
+
     public HolidayDateDto CreateCompanyHoliday(
         CreateCompanyHolidayRequestDto dto)
     {
@@ -188,8 +185,7 @@ public class HolidayDateService(
     public bool IsNonWorkingDay(DateOnly date)
     {
         if (!db.PublicHolidayImportYears.Any(y => y.Year == date.Year))
-            throw new ValidationException(
-                $"Public holidays for {date.Year} have not been loaded");
+             throw new ValidationException($"Public holidays for {date.Year} have not been loaded");
         
         if (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
             return true;

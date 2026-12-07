@@ -24,7 +24,7 @@ public class HolidayRequestController(
         if (userId is null)
             return Unauthorized();
         
-        return Ok( await service.PreviewRequestAsync(userId, dto));
+        return Ok(await service.PreviewRequestAsync(userId, dto));
     }
 
     [HttpGet("balance-preview/{accountType}/{date}")]
@@ -36,9 +36,9 @@ public class HolidayRequestController(
 
         if (userId is null)
             return Unauthorized();
-        
-        DanishDate.ValidateHolidayDate(date);
 
+        DanishDate.ValidateHolidayDate(date);
+        
         return Ok(projectionService.GetProjectedBalance(
             userId,
             accountType,
@@ -64,7 +64,7 @@ public class HolidayRequestController(
         if (userId is null)
             return Unauthorized();
         
-        return Ok( await service.CreateRequestAsync(userId, dto));
+        return Ok(await service.CreateRequestAsync(userId, dto));
     }
     
     [HttpGet("me")]
