@@ -1,7 +1,6 @@
 
 import {Link} from "react-router";
 import {useAuth} from "@/AuthContext.tsx";
-import {LogoutButton} from "@/components/LogoutButton.tsx";
 import {useEffect, useState} from "react";
 import type {HolidayBalanceOverviewDto} from "../Api.ts";
 import {api} from "@/apiClient.ts";
