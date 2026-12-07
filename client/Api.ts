@@ -353,19 +353,6 @@ export interface PreviewHolidayDeductionRequestDto {
   endDate?: string;
 }
 
-export interface HolidayAccountEntryDto {
-  holidayAccountEntryId?: string;
-  holidayAccountId?: string;
-  /** @format date */
-  effectiveDate?: string;
-  entryType?: string;
-  /** @format decimal */
-  hours?: number;
-  referenceId?: string | null;
-  /** @format date-time */
-  createdAtUtc?: string;
-}
-
 export interface HolidayBalanceOverviewDto {
   userId?: string;
   /** @format date */
@@ -1273,27 +1260,6 @@ export class Api<
         body: data,
         secure: true,
         type: ContentType.Json,
-        format: "json",
-        ...params,
-      }),
-
-    /**
-     * No description
-     *
-     * @tags HolidayAccount
-     * @name HolidayAccountPostMonthlyAccrual
-     * @request POST:/api/HolidayAccount/accrual/user/{userId}/{monthStart}
-     * @secure
-     */
-    holidayAccountPostMonthlyAccrual: (
-      userId: string,
-      monthStart: string,
-      params: RequestParams = {},
-    ) =>
-      this.request<HolidayAccountEntryDto[], any>({
-        path: `/api/HolidayAccount/accrual/user/${userId}/${monthStart}`,
-        method: "POST",
-        secure: true,
         format: "json",
         ...params,
       }),

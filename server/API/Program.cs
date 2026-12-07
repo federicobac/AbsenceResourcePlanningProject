@@ -50,6 +50,8 @@ using (var scope = app.Services.CreateScope())
 
 await app.InitializePublicHolidaysAsync();
 
+app.InitializeAutomaticAccrual();
+
 app.UseExceptionHandler();
 
 app.UseCors(config =>

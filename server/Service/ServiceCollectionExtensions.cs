@@ -32,6 +32,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<HolidayTransferService>();
         services.AddScoped<EmployeeAbsenceService>();
         services.AddScoped<HolidayCalendarService>();
+        services.AddScoped<AutomaticHolidayAccrualService>();
 
         // User Role Validator Util
         services.AddScoped<UserRoleValidator>();
