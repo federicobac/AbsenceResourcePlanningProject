@@ -13,7 +13,7 @@ namespace API.Controllers;
 public class HolidayAccountController(
     HolidayAccountService service,
     HolidayDeductionService deductionService,
-    HolidayAccrualService accrualService,
+    AutomaticHolidayAccrualService automaticAccrualService,
     HolidayBalanceProjectionService projectionService) : ControllerBase
 {
     [HttpGet("me")]
@@ -24,6 +24,9 @@ public class HolidayAccountController(
 
         if (userId is null)
             return Unauthorized();
+        
+        automaticAccrualService.EnsureEmployee(userId);
+        
         return Ok(service.GetAccounts(userId));
     }
 
@@ -31,6 +34,8 @@ public class HolidayAccountController(
     [HttpGet("user/{userId}")]
     public List<HolidayAccountDto> GetEmployeeAccounts(string userId)
     {
+        automaticAccrualService.EnsureEmployee(userId);
+        
         return service.GetAccounts(userId);
     }
 
@@ -55,6 +60,8 @@ public class HolidayAccountController(
 
         if (userId is null)
             return Unauthorized();
+        
+        automaticAccrualService.EnsureEmployee(userId);
 
         return Ok(projectionService.GetOverview(
             userId,
@@ -67,6 +74,8 @@ public class HolidayAccountController(
         string userId,
         [FromQuery] DateOnly? projectionDate = null)
     {
+        automaticAccrualService.EnsureEmployee(userId);
+        
         return Ok(projectionService.GetOverview(
             userId,
             projectionDate));
