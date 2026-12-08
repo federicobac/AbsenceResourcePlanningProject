@@ -1,0 +1,72 @@
+﻿name: Tests
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: .NET unit and integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore server/Tests/Tests.csproj
+
+      - name: Run unit and integration tests
+        run: dotnet test server/Tests/Tests.csproj --configuration Release --no-restore
+
+  e2e:
+    name: Playwright E2E (Bun)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 10 for API
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Set up Bun 1.4.5
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Install frontend dependencies
+        working-directory: client
+        run: bun install --frozen-lockfile
+
+      - name: Install Playwright Chromium and system dependencies
+        working-directory: client
+        run: bunx playwright install --with-deps chromium
+
+      - name: Run Playwright tests
+        working-directory: client
+        run: bun run test:e2e
+
+      - name: Upload Playwright failure details
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-test-results
+          path: client/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
