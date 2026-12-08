@@ -1,6 +1,6 @@
 using API.Extensions;
-using API.Testing;
 using API.Utils;
+using API.Testing;
 using Infra;
 using LinqToDB;
 using LinqToDB.Mapping;
@@ -15,9 +15,9 @@ mappingSchema.SetConverter<DateTime, TimeOnly>(
     dt => TimeOnly.FromDateTime(dt));
 
 var connectionString = builder.Configuration.GetConnectionString("Default")
-                       ?? (builder.Environment.IsEnvironment("E2E")
-                           ? throw new InvalidOperationException("E2E requires ConnectionString:Default")
-                           : "Data Source=../Infra/db.db");
+    ?? (builder.Environment.IsEnvironment("E2E") 
+        ? throw new InvalidOperationException("E2E requires ConnectionStrings:Default")
+        : "Data Source=../Infra/db.db");
 
 var options = new DataOptions<MyDatabaseConnection>(
     new DataOptions()
@@ -77,4 +77,5 @@ app.UseOpenApi();
 app.UseSwaggerUi();
 app.Run();
 
+// Accessible entry-point type to locate the app for testing
 public partial class Program { }

@@ -14,7 +14,7 @@ namespace Tests.Integration;
 
 public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
-    // Each factory gets a fresh SQLite database, never server/Infra/db.db.
+    // Each factory gets a fresh SQLite database, never server/Infra/db.db
     private readonly string _dbPath = Path.Combine(
         Path.GetTempPath(), $"arp-tests-{Guid.NewGuid():N}.db");
 
@@ -37,7 +37,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 
             services.AddScoped(_ => new MyDatabaseConnection(options));
 
-            // Prevent the public holiday startup import from calling the internet.
+            // Prevent the public holiday startup import from calling the internet
             services.AddHttpClient<HolidayDateService>()
                 .ConfigurePrimaryHttpMessageHandler(
                     () => new TestPublicHolidayHandler());
@@ -62,7 +62,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
             if (!int.TryParse(finalSegment, out var year))
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
 
-            // A minimal, deterministic response matching the external API's shape.
+            // A minimal, deterministic response matching the external API's shape
             var holidays = new[]
             {
                 new

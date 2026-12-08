@@ -22,7 +22,7 @@ public class ApiSmokeTests
     public void Startup_SeedsIsolatedDatabase()
     {
         using var factory = new TestWebApplicationFactory();
-        using var client = factory.CreateClient(); // Starts Program.cs and the Seeder.
+        using var client = factory.CreateClient(); // Starts Program.cs and the Seeder
         using var scope = factory.Services.CreateScope();
         using var db = scope.ServiceProvider.GetRequiredService<MyDatabaseConnection>();
 
