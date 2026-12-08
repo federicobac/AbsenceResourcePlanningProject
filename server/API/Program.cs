@@ -1,4 +1,5 @@
 using API.Extensions;
+using API.Testing;
 using API.Utils;
 using Infra;
 using LinqToDB;
@@ -13,9 +14,14 @@ var mappingSchema = new MappingSchema();
 mappingSchema.SetConverter<DateTime, TimeOnly>(
     dt => TimeOnly.FromDateTime(dt));
 
+var connectionString = builder.Configuration.GetConnectionString("Default")
+                       ?? (builder.Environment.IsEnvironment("E2E")
+                           ? throw new InvalidOperationException("E2E requires ConnectionString:Default")
+                           : "Data Source=../Infra/db.db");
+
 var options = new DataOptions<MyDatabaseConnection>(
     new DataOptions()
-        .UseSQLite("Data Source=../Infra/db.db")
+        .UseSQLite(connectionString)
         .UseMappingSchema(mappingSchema));
 
 var jwtSettings = builder.Configuration
@@ -31,6 +37,11 @@ builder.Services.AddScoped<MyDatabaseConnection>(_ => new MyDatabaseConnection(o
 builder.Services.AddScoped<Seeder>();
 
 builder.Services.AddServiceLayer(jwtSettings);
+
+if (builder.Environment.IsEnvironment("E2E"))
+    builder.Services.AddHttpClient<HolidayDateService>()
+        .ConfigurePrimaryHttpMessageHandler(
+            () => new E2EPublicHolidayHandler());
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApiDocumentation();
