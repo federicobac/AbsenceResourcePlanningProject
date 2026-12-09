@@ -13,20 +13,6 @@ public class Seeder(
 {
     public void Seed()
     {
-        db.CreateTable<User>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<HolidayDate>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<WorkingSchedule>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<GlobalRuleSet>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<RulePreset>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<RulePresetPeriod>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<HolidayAccount>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<HolidayAccountEntry>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<HolidayRequest>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<HolidayCancellationRequest>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<HolidayTransferRequest>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<EmployeeAbsence>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<PublicHolidayImportYear>(tableOptions: TableOptions.CreateIfNotExists);
-        db.CreateTable<AccrualPostingMonth>(tableOptions: TableOptions.CreateIfNotExists);
         
         // Seed Global Rule Sets
         if (!db.GlobalRuleSets.Any())

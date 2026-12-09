@@ -4,6 +4,7 @@ using Infra;
 using LinqToDB;
 using LinqToDB.Mapping;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,13 +15,20 @@ namespace Tests.Integration;
 
 public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
-    // Each factory gets a fresh SQLite database, never server/Infra/db.db
+    // Each factory gets a fresh SQLite database, never server/Infra/db.db.
     private readonly string _dbPath = Path.Combine(
         Path.GetTempPath(), $"arp-tests-{Guid.NewGuid():N}.db");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        // FluentMigrator and LINQ to DB must target the SAME temporary file.
+        builder.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Database:Provider"] = "SQLite",
+                ["ConnectionStrings:Default"] = $"Data Source={_dbPath};Pooling=False;Foreign Keys=True"
+            }));
 
         builder.ConfigureTestServices(services =>
         {
@@ -32,12 +40,12 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 
             var options = new DataOptions<MyDatabaseConnection>(
                 new DataOptions()
-                    .UseSQLite($"Data Source={_dbPath};Pooling=False")
+                    .UseSQLite($"Data Source={_dbPath};Pooling=False;Foreign Keys=True")
                     .UseMappingSchema(mappingSchema));
 
             services.AddScoped(_ => new MyDatabaseConnection(options));
 
-            // Prevent the public holiday startup import from calling the internet
+            // Prevent the public holiday startup import from calling the internet.
             services.AddHttpClient<HolidayDateService>()
                 .ConfigurePrimaryHttpMessageHandler(
                     () => new TestPublicHolidayHandler());
@@ -62,7 +70,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
             if (!int.TryParse(finalSegment, out var year))
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
 
-            // A minimal, deterministic response matching the external API's shape
+            // A minimal, deterministic response matching the external API's shape.
             var holidays = new[]
             {
                 new
