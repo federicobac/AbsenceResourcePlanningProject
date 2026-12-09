@@ -1,9 +1,11 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using FluentMigrator.Runner.Processors;
 using Infra;
 using LinqToDB;
 using LinqToDB.Mapping;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,16 +16,31 @@ namespace Tests.Integration;
 
 public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
-    // Each factory gets a fresh SQLite database, never server/Infra/db.db
+    // Each factory gets a fresh SQLite database, never server/Infra/db.db.
     private readonly string _dbPath = Path.Combine(
         Path.GetTempPath(), $"arp-tests-{Guid.NewGuid():N}.db");
+
+    private string TestConnectionString => $"Data Source={_dbPath};Pooling=False;Foreign Keys=True";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        // FluentMigrator and LINQ to DB must target the SAME temporary file
+        builder.ConfigureAppConfiguration((_, config) =>
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Database:Provider"] = "SQLite",
+                ["ConnectionStrings:Default"] = TestConnectionString
+            }));
 
         builder.ConfigureTestServices(services =>
         {
+            // WebApplicationFactory applies test config after Program.cs has registeredFluentMigrator.
+            // Override the runner's already configured connection string
+            // so migrations and LINQ to DB use the same isolated SQLite file
+            services.PostConfigure<ProcessorOptions>(options =>
+                options.ConnectionString = TestConnectionString);
+
             services.RemoveAll<MyDatabaseConnection>();
 
             var mappingSchema = new MappingSchema();
@@ -32,7 +49,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 
             var options = new DataOptions<MyDatabaseConnection>(
                 new DataOptions()
-                    .UseSQLite($"Data Source={_dbPath};Pooling=False")
+                    .UseSQLite(TestConnectionString)
                     .UseMappingSchema(mappingSchema));
 
             services.AddScoped(_ => new MyDatabaseConnection(options));
