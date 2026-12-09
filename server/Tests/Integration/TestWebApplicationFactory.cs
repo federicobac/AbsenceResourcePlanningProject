@@ -25,7 +25,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        // FluentMigrator and LINQ to DB must target the SAME temporary file.
+        // FluentMigrator and LINQ to DB must target the SAME temporary file
         builder.ConfigureAppConfiguration((_, config) =>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
@@ -35,9 +35,9 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
-            // WebApplicationFactory applies test config after Program.cs has registered
-            // FluentMigrator. Override the runner's already configured connection string
-            // so migrations and LINQ to DB use the same isolated SQLite file.
+            // WebApplicationFactory applies test config after Program.cs has registeredFluentMigrator.
+            // Override the runner's already configured connection string
+            // so migrations and LINQ to DB use the same isolated SQLite file
             services.PostConfigure<ProcessorOptions>(options =>
                 options.ConnectionString = TestConnectionString);
 
@@ -54,7 +54,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 
             services.AddScoped(_ => new MyDatabaseConnection(options));
 
-            // Prevent the public holiday startup import from calling the internet.
+            // Prevent the public holiday startup import from calling the internet
             services.AddHttpClient<HolidayDateService>()
                 .ConfigurePrimaryHttpMessageHandler(
                     () => new TestPublicHolidayHandler());
@@ -79,7 +79,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
             if (!int.TryParse(finalSegment, out var year))
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
 
-            // A minimal, deterministic response matching the external API's shape.
+            // A minimal, deterministic response matching the external API's shape
             var holidays = new[]
             {
                 new

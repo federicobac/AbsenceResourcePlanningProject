@@ -118,7 +118,7 @@ public class Seeder(
             });
         }
 
-        // The example employee is only for local development and automated tests.
+        // The example employee is only for local development and automated tests
         if (environment.IsProduction())
             return;
 

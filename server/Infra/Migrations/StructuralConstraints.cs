@@ -19,13 +19,13 @@ public sealed class StructuralConstraints : Migration
         Execute.Sql("""CREATE UNIQUE INDEX "UX_RulePresetPeriod_Start" ON "RulePresetPeriod" ("ValidFrom")""");
 
         Check("User", "Role", """NEW."Role" IS NULL OR NEW."Role" NOT IN ('Admin', 'Accountant', 'Employee')""",
-            """ "Role" IN ('Admin', 'Accountant', 'Employee')""");
+            """ "Role" IN ('Admin', 'Accountant', 'Employee') """);
         Check("User", "EmailDomain", """NEW."Email" IS NULL OR LOWER(NEW."Email") NOT LIKE '%@businessesbjerg.com'""",
-            """ "Email" IS NOT NULL AND LOWER("Email") LIKE '%@businessesbjerg.com'""");
+            """ "Email" IS NOT NULL AND LOWER("Email") LIKE '%@businessesbjerg.com' """);
         Check("HolidayAccount", "AccountType", """NEW."AccountType" IS NULL OR NEW."AccountType" NOT IN ('STATUTORY', 'SIXTH_WEEK')""",
-            """ "AccountType" IN ('STATUTORY', 'SIXTH_WEEK')""");
+            """ "AccountType" IN ('STATUTORY', 'SIXTH_WEEK') """);
         Check("HolidayRequest", "Status", """NEW."Status" IS NULL OR NEW."Status" NOT IN ('Pending', 'Approved', 'Rejected', 'Cancelled')""",
-            """ "Status" IN ('Pending', 'Approved', 'Rejected', 'Cancelled')""");
+            """ "Status" IN ('Pending', 'Approved', 'Rejected', 'Cancelled') """);
         CheckPeriod("WorkingSchedule", "ValidFrom", "ValidUntil");
         CheckPeriod("GlobalRuleSet", "ValidFrom", "ValidUntil");
         CheckPeriod("RulePresetPeriod", "ValidFrom", "ValidUntil");

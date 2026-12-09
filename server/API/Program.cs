@@ -1,7 +1,7 @@
 using API.Extensions;
-using FluentMigrator.Runner;
-using API.Testing;
 using API.Utils;
+using API.Testing;
+using FluentMigrator.Runner;
 using Service;
 using Service.Security;
 
@@ -70,4 +70,5 @@ app.UseOpenApi();
 app.UseSwaggerUi();
 app.Run();
 
+// Accessible entry-point type to locate the app for testing
 public partial class Program { }

@@ -27,6 +27,7 @@ public sealed class InitialSchema : Migration
             "AccrualPostingMonth",
         };
 
+        // Checks for existing tables
         var present = tables.Count(table => Schema.Table(table).Exists());
         if (present > 0)
         {
