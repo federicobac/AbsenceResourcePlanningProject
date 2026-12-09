@@ -14,12 +14,12 @@ import "@/index.css";
 
 const elem = document.getElementById("root")!;
 const app = (
-  <StrictMode>
-      <Toaster position="top-right" />
-      <AuthProvider>
-          <Routing />
-      </AuthProvider>
-  </StrictMode>
+    <StrictMode>
+        <Toaster position="top-right" />
+        <AuthProvider>
+            <Routing />
+        </AuthProvider>
+    </StrictMode>
 );
 
 

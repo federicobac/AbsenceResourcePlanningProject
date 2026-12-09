@@ -2,7 +2,7 @@ import {Api} from "../Api.ts";
 
 export const api = new Api<string>({
     baseUrl: window.location.port === "3000"
-        ? "http://localhost:5000"
+        ? "http://localhost:5000/"
         : window.location.origin,
     securityWorker: (token) =>{
         if (!token) {

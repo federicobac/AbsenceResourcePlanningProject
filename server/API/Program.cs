@@ -1,7 +1,7 @@
 using API.Extensions;
-using API.Utils;
-using API.Testing;
 using FluentMigrator.Runner;
+using API.Testing;
+using API.Utils;
 using Service;
 using Service.Security;
 
