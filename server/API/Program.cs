@@ -58,17 +58,49 @@ app.InitializeAutomaticAccrual();
 
 app.UseExceptionHandler();
 
-app.UseCors(config =>
-    config.WithOrigins("http://localhost:3000")
-        .AllowAnyHeader()
-        .AllowAnyMethod());
+// Local Bun frontend runs separately; production serves the built React files
+// from the API origin and therefore does not need cross-origin access.
+if (!app.Environment.IsProduction())
+{
+    app.UseCors(config =>
+        config.WithOrigins("http://localhost:3000")
+            .AllowAnyHeader()
+            .AllowAnyMethod());
+}
+else
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
-app.UseOpenApi();
-app.UseSwaggerUi();
+
+if (app.Environment.IsProduction())
+{
+    // React Router owns non-file browser paths such as /holidays.
+    // Unknown API paths must still return 404 rather than index.html.
+    app.MapFallback(async context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api") ||
+            context.Request.Path.StartsWithSegments("/swagger"))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        context.Response.ContentType = "text/html; charset=utf-8";
+        await context.Response.SendFileAsync(
+            Path.Combine(app.Environment.WebRootPath!, "index.html"));
+    });
+}
+else
+{
+    app.UseOpenApi();
+    app.UseSwaggerUi();
+}
+
 app.Run();
 
-// Accessible entry-point type to locate the app for testing
 public partial class Program { }

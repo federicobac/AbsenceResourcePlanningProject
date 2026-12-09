@@ -1,6 +1,5 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
-using FluentMigrator.Runner.Processors;
 using Infra;
 using LinqToDB;
 using LinqToDB.Mapping;
@@ -20,27 +19,19 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
     private readonly string _dbPath = Path.Combine(
         Path.GetTempPath(), $"arp-tests-{Guid.NewGuid():N}.db");
 
-    private string TestConnectionString => $"Data Source={_dbPath};Pooling=False;Foreign Keys=True";
-
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        // FluentMigrator and LINQ to DB must target the SAME temporary file
+        // FluentMigrator and LINQ to DB must target the SAME temporary file.
         builder.ConfigureAppConfiguration((_, config) =>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Database:Provider"] = "SQLite",
-                ["ConnectionStrings:Default"] = TestConnectionString
+                ["ConnectionStrings:Default"] = $"Data Source={_dbPath};Pooling=False;Foreign Keys=True"
             }));
 
         builder.ConfigureTestServices(services =>
         {
-            // WebApplicationFactory applies test config after Program.cs has registeredFluentMigrator.
-            // Override the runner's already configured connection string
-            // so migrations and LINQ to DB use the same isolated SQLite file
-            services.PostConfigure<ProcessorOptions>(options =>
-                options.ConnectionString = TestConnectionString);
-
             services.RemoveAll<MyDatabaseConnection>();
 
             var mappingSchema = new MappingSchema();
@@ -49,12 +40,12 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 
             var options = new DataOptions<MyDatabaseConnection>(
                 new DataOptions()
-                    .UseSQLite(TestConnectionString)
+                    .UseSQLite($"Data Source={_dbPath};Pooling=False;Foreign Keys=True")
                     .UseMappingSchema(mappingSchema));
 
             services.AddScoped(_ => new MyDatabaseConnection(options));
 
-            // Prevent the public holiday startup import from calling the internet
+            // Prevent the public holiday startup import from calling the internet.
             services.AddHttpClient<HolidayDateService>()
                 .ConfigurePrimaryHttpMessageHandler(
                     () => new TestPublicHolidayHandler());
@@ -75,21 +66,15 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var finalSegment = request.RequestUri?.Segments.LastOrDefault();
-            if (!int.TryParse(finalSegment, out var year))
+            var segments = request.RequestUri?.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries) ?? [];
+            var historical = segments.Contains("v3");
+            var yearText = segments.Length >= 2 ? segments[historical ? ^2 : ^1] : "";
+            if (!int.TryParse(yearText, out var year))
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
 
-            // A minimal, deterministic response matching the external API's shape
-            var holidays = new[]
-            {
-                new
-                {
-                    date = $"{year}-01-01",
-                    name = "New Year's Day",
-                    nationalHoliday = true,
-                    holidayTypes = new[] { "Public" }
-                }
-            };
+            object holidays = historical
+                ? new[] { new { date = $"{year}-01-01", name = "New Year's Day", @global = true, types = new[] { "Public" } } }
+                : new[] { new { date = $"{year}-01-01", name = "New Year's Day", nationalHoliday = true, holidayTypes = new[] { "Public" } } };
 
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {
