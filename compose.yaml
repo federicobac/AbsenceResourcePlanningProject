@@ -1,0 +1,36 @@
+﻿# Local Docker verification only. Fly.io will use the same Dockerfile,
+# but connect to Neon rather than running this database container.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: arp
+      POSTGRES_USER: arp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set_POSTGRES_PASSWORD}
+    volumes:
+      - arp_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arp -d arp"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Database__Provider: PostgreSQL
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=arp;Username=arp;Password=${POSTGRES_PASSWORD:?Set_POSTGRES_PASSWORD}"
+      Jwt__Key: ${JWT_KEY:?Set_JWT_KEY}
+      SeedAdmin__Email: ${SEED_ADMIN_EMAIL:?Set_SEED_ADMIN_EMAIL}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:?Set_SEED_ADMIN_PASSWORD}
+      SeedAccountant__Email: ${SEED_ACCOUNTANT_EMAIL:?Set_SEED_ACCOUNTANT_EMAIL}
+      SeedAccountant__Password: ${SEED_ACCOUNTANT_PASSWORD:?Set_SEED_ACCOUNTANT_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  arp_pgdata:

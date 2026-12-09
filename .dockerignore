@@ -1,0 +1,17 @@
+﻿# Local/build artifacts and secrets are never copied into Docker's build context.
+.git
+.idea
+.vs
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+**/test-results/
+**/playwright-report/
+**/*.db
+**/*.db-*
+**/.env*
+server/Tests/
+server/API/appsettings.Development.json
+server/API/appsettings.Testing.json
+server/API/appsettings.E2E.json

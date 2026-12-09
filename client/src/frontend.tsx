@@ -14,13 +14,17 @@ import "@/index.css";
 
 const elem = document.getElementById("root")!;
 const app = (
-  <StrictMode>
-      <Toaster position="top-right" />
-      <AuthProvider>
-          <Routing />
-      </AuthProvider>
-  </StrictMode>
+    <StrictMode>
+        <Toaster position="top-right" />
+        <AuthProvider>
+            <Routing />
+        </AuthProvider>
+    </StrictMode>
 );
 
 
-(import.meta.hot.data.root ??= createRoot(elem)).render(app);
+const root = import.meta.hot
+    ? (import.meta.hot.data.root ??= createRoot(elem))
+    : createRoot(elem);
+
+root.render(app);
