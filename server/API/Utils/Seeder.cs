@@ -1,4 +1,5 @@
-﻿using Infra;
+﻿using System.Net.Mail;
+using Infra;
 using LinqToDB;
 using Service;
 using Service.Security;
@@ -9,11 +10,20 @@ public class Seeder(
     MyDatabaseConnection db,
     IPasswordHasher passwordHasher,
     IConfiguration configuration,
+    IHostEnvironment environment,
     HolidayAccountService holidayAccountService)
 {
     public void Seed()
     {
-        
+        // System accounts are mandatory in production and optional elsewhere.
+        // Existing accounts are never overwritten by configuration changes.
+        using (var transaction = db.BeginTransaction())
+        {
+            SeedSystemUser(UserRoles.Admin, "admin", "SeedAdmin");
+            SeedSystemUser(UserRoles.Accountant, "accountant", "SeedAccountant");
+            transaction.Commit();
+        }
+
         // Seed Global Rule Sets
         if (!db.GlobalRuleSets.Any())
         {
@@ -108,43 +118,10 @@ public class Seeder(
             });
         }
 
-        // Seed Users (+ working schedule for employee)
-        var adminPassword = configuration["SeedAdmin:Password"];
-        var adminEmail = configuration["SeedAdmin:Email"];
+        // The example employee is only for local development and automated tests.
+        if (environment.IsProduction())
+            return;
 
-        if (!string.IsNullOrEmpty(adminPassword) &&
-            !string.IsNullOrEmpty(adminEmail) &&
-            !db.Users.Any(u => u.Role == UserRoles.Admin))
-        {
-            db.Insert(new User
-            {
-                UserId = Guid.NewGuid().ToString(),
-                Username = "admin",
-                Email = adminEmail,
-                PasswordHash =
-                    passwordHasher.HashAndSaltPassword(adminPassword),
-                Role = UserRoles.Admin
-            });
-        }
-        
-        var accountantPassword = configuration["SeedAccountant:Password"];
-        var accountantEmail = configuration["SeedAccountant:Email"];
-        
-        if (!string.IsNullOrEmpty(accountantPassword) &&
-            !string.IsNullOrEmpty(accountantEmail) &&
-            !db.Users.Any(u => u.Role == UserRoles.Accountant))
-        {
-            db.Insert(new User
-            {
-                UserId = Guid.NewGuid().ToString(),
-                Username = "accountant",
-                Email = accountantEmail,
-                PasswordHash =
-                    passwordHasher.HashAndSaltPassword(accountantPassword),
-                Role = UserRoles.Accountant
-            });
-        }
-        
         var employeePassword = configuration["SeedEmployee:Password"];
         var employeeEmail = configuration["SeedEmployee:Email"];
 
@@ -199,4 +176,60 @@ public class Seeder(
             transaction.Commit();
         }
     }
+
+    private void SeedSystemUser(string role, string username, string section)
+    {
+        var existing = db.Users.Count(u => u.Role == role);
+        if (existing > 1)
+            throw new InvalidOperationException($"More than one {role} account exists.");
+        if (existing == 1)
+            return;
+
+        var email = configuration[$"{section}:Email"];
+        var password = configuration[$"{section}:Password"];
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            if (environment.IsProduction())
+                throw new InvalidOperationException(
+                    $"A missing {role} account requires {section}:Email and {section}:Password in production.");
+
+            return;
+        }
+
+        email = ValidateOrganizationEmail(email, section);
+
+        if (db.Users.Any(u => u.Username == username || u.Email.ToLower() == email))
+            throw new InvalidOperationException($"Cannot initialize {role}: username or email is already in use.");
+
+        db.Insert(new User
+        {
+            UserId = Guid.NewGuid().ToString(),
+            Username = username,
+            Email = email,
+            PasswordHash = passwordHasher.HashAndSaltPassword(password),
+            Role = role
+        });
+    }
+
+    private static string ValidateOrganizationEmail(string email, string section)
+    {
+        email = email.Trim();
+
+        try
+        {
+            var address = new MailAddress(email);
+            if (address.Address.Equals(email, StringComparison.OrdinalIgnoreCase) &&
+                address.Host.Equals("businessesbjerg.com", StringComparison.OrdinalIgnoreCase))
+                return email.ToLowerInvariant();
+        }
+        catch (FormatException)
+        {
+            // Provide one clear configuration error below.
+        }
+
+        throw new InvalidOperationException(
+            $"{section}:Email must be a valid @businessesbjerg.com address.");
+    }
+
 }
