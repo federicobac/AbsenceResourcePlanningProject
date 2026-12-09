@@ -9,20 +9,6 @@ using Service.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var mappingSchema = new MappingSchema();
-
-mappingSchema.SetConverter<DateTime, TimeOnly>(
-    dt => TimeOnly.FromDateTime(dt));
-
-var connectionString = builder.Configuration.GetConnectionString("Default")
-    ?? (builder.Environment.IsEnvironment("E2E") 
-        ? throw new InvalidOperationException("E2E requires ConnectionStrings:Default")
-        : "Data Source=../Infra/db.db");
-
-var options = new DataOptions<MyDatabaseConnection>(
-    new DataOptions()
-        .UseSQLite(connectionString)
-        .UseMappingSchema(mappingSchema));
 
 var jwtSettings = builder.Configuration
     .GetSection(JwtSettings.SectionName)
@@ -33,7 +19,7 @@ jwtSettings.Validate();
 builder.Services.AddJwtAuthentication(jwtSettings);
 builder.Services.AddAuthorization();
 
-builder.Services.AddScoped<MyDatabaseConnection>(_ => new MyDatabaseConnection(options));
+builder.Services.AddDatabase(builder.Configuration,builder.Environment);
 builder.Services.AddScoped<Seeder>();
 
 builder.Services.AddServiceLayer(jwtSettings);
