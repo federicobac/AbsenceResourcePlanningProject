@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using FluentMigrator.Runner.Processors;
 using Infra;
 using LinqToDB;
 using LinqToDB.Mapping;
@@ -19,6 +20,9 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
     private readonly string _dbPath = Path.Combine(
         Path.GetTempPath(), $"arp-tests-{Guid.NewGuid():N}.db");
 
+    private string TestConnectionString =>
+        $"Data Source={_dbPath};Pooling=False;Foreign Keys=True";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -27,11 +31,15 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Database:Provider"] = "SQLite",
-                ["ConnectionStrings:Default"] = $"Data Source={_dbPath};Pooling=False;Foreign Keys=True"
+                ["ConnectionStrings:Default"] = TestConnectionString
             }));
 
         builder.ConfigureTestServices(services =>
         {
+            // Override the connection FluentMigrator captured during Program.cs registration.
+            services.PostConfigure<ProcessorOptions>(options =>
+                options.ConnectionString = TestConnectionString);
+
             services.RemoveAll<MyDatabaseConnection>();
 
             var mappingSchema = new MappingSchema();
@@ -40,7 +48,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 
             var options = new DataOptions<MyDatabaseConnection>(
                 new DataOptions()
-                    .UseSQLite($"Data Source={_dbPath};Pooling=False;Foreign Keys=True")
+                    .UseSQLite(TestConnectionString)
                     .UseMappingSchema(mappingSchema));
 
             services.AddScoped(_ => new MyDatabaseConnection(options));
