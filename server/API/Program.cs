@@ -103,4 +103,5 @@ else
 
 app.Run();
 
+// Accessible entry-point type to locate the app for testing
 public partial class Program { }
