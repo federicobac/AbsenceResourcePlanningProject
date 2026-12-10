@@ -46,11 +46,33 @@ public class UserService(
             : new UserDto(user);
     }
 
-    public List<UserDto> GetUsers()
+    public PagedUsersDto GetUsers(string? search, int page, int pageSize)
     {
-        return db.Users
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var query = db.Users.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLowerInvariant();
+            query = query.Where(u =>
+                u.Username.ToLower().Contains(term) ||
+                u.Email.ToLower().Contains(term));
+        }
+
+        var totalCount = query.Count();
+        var totalPages = Math.Max(1, (totalCount + pageSize - 1) / pageSize);
+        page = Math.Min(page, totalPages);
+
+        var users = query
+            .OrderBy(u => u.Username)
+            .ThenBy(u => u.UserId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(u => new UserDto(u))
             .ToList();
+
+        return new PagedUsersDto(users, totalCount, page, pageSize);
     }
     
     public List<UserDto> GetEmployees()
