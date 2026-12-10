@@ -20,7 +20,8 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
     private readonly string _dbPath = Path.Combine(
         Path.GetTempPath(), $"arp-tests-{Guid.NewGuid():N}.db");
 
-    private string TestConnectionString => $"Data Source={_dbPath};Pooling=False;Foreign Keys=True";
+    private string TestConnectionString =>
+        $"Data Source={_dbPath};Pooling=False;Foreign Keys=True";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -35,9 +36,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 
         builder.ConfigureTestServices(services =>
         {
-            // WebApplicationFactory applies test config after Program.cs has registeredFluentMigrator.
-            // Override the runner's already configured connection string
-            // so migrations and LINQ to DB use the same isolated SQLite file
+            // Override the connection FluentMigrator captured during Program.cs registration
             services.PostConfigure<ProcessorOptions>(options =>
                 options.ConnectionString = TestConnectionString);
 
@@ -75,21 +74,15 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            var finalSegment = request.RequestUri?.Segments.LastOrDefault();
-            if (!int.TryParse(finalSegment, out var year))
+            var segments = request.RequestUri?.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries) ?? [];
+            var historical = segments.Contains("v3");
+            var yearText = segments.Length >= 2 ? segments[historical ? ^2 : ^1] : "";
+            if (!int.TryParse(yearText, out var year))
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
 
-            // A minimal, deterministic response matching the external API's shape
-            var holidays = new[]
-            {
-                new
-                {
-                    date = $"{year}-01-01",
-                    name = "New Year's Day",
-                    nationalHoliday = true,
-                    holidayTypes = new[] { "Public" }
-                }
-            };
+            object holidays = historical
+                ? new[] { new { date = $"{year}-01-01", name = "New Year's Day", @global = true, types = new[] { "Public" } } }
+                : new[] { new { date = $"{year}-01-01", name = "New Year's Day", nationalHoliday = true, holidayTypes = new[] { "Public" } } };
 
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
             {

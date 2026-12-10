@@ -35,10 +35,22 @@ public class HolidayDateService(
                 if (db.PublicHolidayImportYears.Any(y => y.Year == year))
                     continue;
 
-                var url = $"https://nagerholidays.com/api/v4/Holidays/DK/{year}";
+                // Community v4 only serves the current and upcoming years.
+                // Older years use v3 until its announced retirement.
+                List<NagerHolidayResponse>? holidays;
+                if (year < DanishDate.Today().Year)
+                {
+                    var historical = await httpClient.GetFromJsonAsync<List<NagerV3HolidayResponse>>(
+                        $"https://date.nager.at/api/v3/PublicHolidays/{year}/DK");
 
-                var holidays = await httpClient
-                    .GetFromJsonAsync<List<NagerHolidayResponse>>(url);
+                    holidays = historical?.Select(h => new NagerHolidayResponse(
+                        h.Date, h.Name, h.Global, h.Types)).ToList();
+                }
+                else
+                {
+                    holidays = await httpClient.GetFromJsonAsync<List<NagerHolidayResponse>>(
+                        $"https://nagerholidays.com/api/v4/Holidays/DK/{year}");
+                }
 
                 if (holidays is null)
                     throw new ValidationException($"Could not retrieve Danish public holidays for {year}");
@@ -199,3 +211,10 @@ public record NagerHolidayResponse(
     string Name, 
     bool NationalHoliday, 
     string[] HolidayTypes);
+
+// Older Nager.Date v3 uses 'global' and 'types', unlike Community v4.
+public record NagerV3HolidayResponse(
+    DateOnly Date,
+    string Name,
+    bool Global,
+    string[] Types);
