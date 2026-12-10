@@ -40,9 +40,12 @@ public class UserController(UserService service) : ControllerBase
 
     [Authorize(Roles = UserRoles.Admin)]
     [HttpGet(nameof(GetUsers))]
-    public List<UserDto> GetUsers()
+    public PagedUsersDto GetUsers(
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
     {
-        return service.GetUsers();
+        return service.GetUsers(search, page, pageSize);
     }
     
     [Authorize(Roles = UserRoles.Accountant)]

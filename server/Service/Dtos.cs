@@ -6,6 +6,12 @@ namespace Service;
 [Facet(sourceType:typeof(User),exclude:[nameof(User.PasswordHash)])]
 public partial class UserDto;
 
+public record PagedUsersDto(
+    List<UserDto> Items,
+    int TotalCount,
+    int Page,
+    int PageSize);
+
 [Facet(sourceType:typeof(HolidayDate))]
 public partial class HolidayDateDto;
 
