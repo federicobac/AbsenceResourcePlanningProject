@@ -3,7 +3,7 @@
 # See https://docs.fly.io/reference/configuration for information about how to use this file.
 #
 
-app = "absenceresourceplanningproject"
+app = "absenceresourceplanningproject-calm-snowflake-2777"
 primary_region = "fra"
 
 [build]
