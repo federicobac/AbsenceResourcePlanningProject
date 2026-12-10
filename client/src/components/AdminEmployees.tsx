@@ -29,6 +29,11 @@ function apiTime(time: string) {
 
 export function AdminEmployees() {
     const [users, setUsers] = useState<UserDto[]>([]);
+    const [search, setSearch] = useState("");
+    const [page, setPage] = useState(1);
+    const [totalCount, setTotalCount] = useState(0);
+    const [reload, setReload] = useState(0);
+    const pageSize = 20;
     const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -51,24 +56,55 @@ export function AdminEmployees() {
         user => user.userId === selectedEmployeeId && user.role === "Employee"
     );
 
-    async function loadUsers() {
-        setLoading(true);
-        setError(false);
-
-        try {
-            const response = await api.api.userGetUsers();
-            setUsers(response.data);
-        } catch (error) {
-            console.error(error);
-            setError(true);
-        } finally {
-            setLoading(false);
-        }
+    function refreshUsers() {
+        setReload(current => current + 1);
     }
 
     useEffect(() => {
-        void loadUsers();
-    }, []);
+        let cancelled = false;
+        setLoading(true);
+        setError(false);
+
+        const timer = setTimeout(() => {
+            api.api.userGetUsers({ search: search.trim() || undefined, page, pageSize })
+                .then(response => {
+                    if (cancelled) return;
+
+                    setUsers(response.data.items ?? []);
+                    setTotalCount(response.data.totalCount ?? 0);
+
+                    if (response.data.page !== undefined && response.data.page !== page) {
+                        setPage(response.data.page);
+                    }
+                })
+                .catch(error => {
+                    if (cancelled) return;
+                    console.error(error);
+                    setError(true);
+                })
+                .finally(() => {
+                    if (!cancelled) setLoading(false);
+                });
+        }, search ? 250 : 0);
+
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [search, page, reload]);
+
+    const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+    function updateSearch(value: string) {
+        setSearch(value);
+        setPage(1);
+        closeEmployeeEditor();
+    }
+
+    function changePage(nextPage: number) {
+        setPage(nextPage);
+        closeEmployeeEditor();
+    }
 
     function selectEmployee(user: UserDto) {
         setSelectedEmployeeId(user.userId ?? null);
@@ -104,7 +140,7 @@ export function AdminEmployees() {
 
             toast.success("Employee updated successfully.");
             setEditPassword("");
-            await loadUsers();
+            refreshUsers();
         } catch (error) {
             console.error(error);
             toast.error("Unable to update employee. Check for duplicate details.");
@@ -124,7 +160,8 @@ export function AdminEmployees() {
             await api.api.userDeleteUser(selectedEmployee.userId);
             toast.success("Employee deleted successfully.");
             closeEmployeeEditor();
-            await loadUsers();
+            if (users.length === 1 && page > 1) setPage(page - 1);
+            else refreshUsers();
         } catch (error) {
             console.error(error);
             toast.error("Unable to delete employee. Holiday history or other records may prevent deletion.");
@@ -199,7 +236,7 @@ export function AdminEmployees() {
 
             toast.success("Employee created successfully.");
             closeCreateForm();
-            await loadUsers();
+            refreshUsers();
         } catch (error) {
             console.error(error);
             toast.error("Unable to create employee. Check the details and schedule.");
@@ -227,7 +264,7 @@ export function AdminEmployees() {
                     <button
                         type="button"
                         className="button secondary"
-                        onClick={() => void loadUsers()}
+                        onClick={refreshUsers}
                         disabled={loading}
                     >
                         Refresh
@@ -319,6 +356,17 @@ export function AdminEmployees() {
                 </section>
             )}
 
+            <label className="field" htmlFor="admin-user-search" style={{ marginBottom: 16 }}>
+                Search by username or email
+                <input
+                    id="admin-user-search"
+                    type="search"
+                    placeholder="Search users..."
+                    value={search}
+                    onChange={event => updateSearch(event.target.value)}
+                />
+            </label>
+
             {loading && <p className="loading-state">Loading users...</p>}
 
             {!loading && error && (
@@ -364,6 +412,25 @@ export function AdminEmployees() {
                         ))}
                         </tbody>
                     </table>
+                </div>
+            )}
+
+            {!loading && !error && totalCount > 0 && (
+                <div className="form-actions" style={{ justifyContent: "space-between" }}>
+                    <p className="muted">
+                        Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, totalCount)} of {totalCount}
+                    </p>
+                    <div className="form-actions" style={{ marginTop: 0 }}>
+                        <button type="button" className="button secondary"
+                                disabled={page <= 1} onClick={() => changePage(page - 1)}>
+                            Previous
+                        </button>
+                        <span className="muted">Page {page} of {totalPages}</span>
+                        <button type="button" className="button secondary"
+                                disabled={page >= totalPages} onClick={() => changePage(page + 1)}>
+                            Next
+                        </button>
+                    </div>
                 </div>
             )}
 

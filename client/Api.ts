@@ -515,6 +515,16 @@ export interface LoginRequestDto {
   password?: string;
 }
 
+export interface PagedUsersDto {
+  items?: UserDto[];
+  /** @format int32 */
+  totalCount?: number;
+  /** @format int32 */
+  page?: number;
+  /** @format int32 */
+  pageSize?: number;
+}
+
 export interface CreateUserRequestDto {
   password?: string;
   workingSchedule?: CreateWorkingScheduleRequestDto | null;
@@ -1774,10 +1784,26 @@ export class Api<
      * @request GET:/api/User/GetUsers
      * @secure
      */
-    userGetUsers: (params: RequestParams = {}) =>
-      this.request<UserDto[], any>({
+    userGetUsers: (
+      query?: {
+        search?: string | null;
+        /**
+         * @format int32
+         * @default 1
+         */
+        page?: number;
+        /**
+         * @format int32
+         * @default 20
+         */
+        pageSize?: number;
+      },
+      params: RequestParams = {},
+    ) =>
+      this.request<PagedUsersDto, any>({
         path: `/api/User/GetUsers`,
         method: "GET",
+        query: query,
         secure: true,
         format: "json",
         ...params,

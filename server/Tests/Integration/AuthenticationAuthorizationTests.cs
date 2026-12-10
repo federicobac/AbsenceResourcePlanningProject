@@ -95,6 +95,41 @@ public class AuthenticationAuthorizationTests : IClassFixture<TestWebApplication
         Assert.Equal(expectedStatus, response.StatusCode);
     }
 
+    [Fact]
+    public async Task GetUsers_PaginatesResults()
+    {
+        using var client = _factory.CreateClient();
+        await AuthenticateAsync(client, "admin", "IntegrationAdmin123!");
+
+        var firstPage = await client.GetFromJsonAsync<PagedUsersDto>(
+            "/api/User/GetUsers?page=1&pageSize=2");
+        var secondPage = await client.GetFromJsonAsync<PagedUsersDto>(
+            "/api/User/GetUsers?page=2&pageSize=2");
+
+        Assert.NotNull(firstPage);
+        Assert.NotNull(secondPage);
+        Assert.Equal(3, firstPage.TotalCount);
+        Assert.Equal(2, firstPage.Items.Count);
+        Assert.Single(secondPage.Items);
+        Assert.Equal(2, secondPage.Page);
+    }
+
+    [Theory]
+    [InlineData("ADM", "admin")]
+    [InlineData("accountant@businessesbjerg.com", "accountant")]
+    public async Task GetUsers_FiltersByUsernameOrEmail(string search, string expectedUsername)
+    {
+        using var client = _factory.CreateClient();
+        await AuthenticateAsync(client, "admin", "IntegrationAdmin123!");
+
+        var result = await client.GetFromJsonAsync<PagedUsersDto>(
+            $"/api/User/GetUsers?search={Uri.EscapeDataString(search)}");
+
+        Assert.NotNull(result);
+        Assert.Equal(1, result.TotalCount);
+        Assert.Equal(expectedUsername, Assert.Single(result.Items).Username);
+    }
+
     private static async Task AuthenticateAsync(
         HttpClient client, string username, string password)
     {
