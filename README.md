@@ -1,16 +1,166 @@
-Work in progress.....
+# Absence Resource Planning
 
-Kulikitaka ti
-Kulikitaka ta
-Kulikitaka ti
-Kulikitaka ta
-Sabarakatiki taka tiki
-Sabarakatiki taka tiki
-Sabarakatiki taka tiki, otra vez
+A web application for managing employee holidays and absences at Business Esbjerg. Employees can request leave and check their balances, accountants handle approvals and absences, and administrators manage employees and company rules.
 
-Kulikitaka ti
-Kulikitaka ta
-Kulikitaka ti
-Kulikitaka ta
-Sabarakatiki taka tiki
-Sabarakatiki taka tiki
+## Links
+
+- **Repository:** [AbsenceResourcePlanningProject](https://github.com/federicobac/AbsenceResourcePlanningProject)
+- **Deployed application:** [https://absenceresourceplanningproject-calm-snowflake-2777.fly.dev]
+- **API:** Same deployed host, with endpoints under `/api` — [https://absenceresourceplanningproject-calm-snowflake-2777.fly.dev/api]
+- **Swagger:** Available locally at `http://localhost:5000/swagger`; avaliable only in development.
+- **GitHub Project board:** [https://github.com/users/federicobac/projects/6]
+
+## Current state
+
+The project includes:
+
+- Login with username/password and three separate roles: Employee, Accountant and Admin.
+- Holiday balances, projections, requests, cancellations and transfers.
+- Accountant approval of requests and registration of employee absences.
+- Admin management of employees, working schedules, holiday rules and company days off.
+- Automatic Danish public-holiday imports and holiday accrual processing.
+- A shared holiday calendar and role-specific interfaces.
+
+
+**Final verification:** [ADD production status, last successful test run and any confirmed bugs.]
+
+## Technology and structure
+
+| Part | Technology / responsibility |
+| --- | --- |
+| `client/` | React, TypeScript, Bun; interface and Playwright tests |
+| `server/API/` | ASP.NET Core (.NET 10); controllers, JWT and Swagger |
+| `server/Service/` | Business logic, validation and DTOs |
+| `server/Infra/` | LINQ to DB, entities and FluentMigrator migrations |
+| `server/Tests/` | xUnit unit and integration tests |
+| `.github/workflows/` | Automated tests and Fly.io deployment |
+
+We keep business rules in the service layer, database access in infrastructure, and HTTP handling in controllers. DTOs separate API requests from database entities. Development uses SQLite; the deployed configuration uses PostgreSQL. In Production, ASP.NET Core also serves the built React app.
+
+## Security and authorization
+
+The API uses JWT authentication, Argon2 password hashing and server-side role checks. Employee emails must use `@businessesbjerg.com`. Roles are **separate, not hierarchical**: an Admin does not automatically have Accountant permissions.
+
+| Action | Employee | Accountant | Admin |
+| --- | :---: | :---: | :---: |
+| View shared calendar and holidays | Yes | Yes | Yes |
+| View own account information | Yes | Yes | Yes |
+| Check own holiday balance and submit requests | Yes | No | No |
+| Request holiday cancellations and transfers | Yes | No | No |
+| Review and approve/reject requests | No | Yes | No |
+| Register and view employee absences | No | Yes | No |
+| View other employees' holiday accounts | No | Yes | Yes |
+| View employee directory for accounting | No | Yes | No |
+| Create, edit and delete employee accounts | No | No | Yes |
+| Manage schedules, company holidays and rule settings | No | No | Yes |
+
+Login is public; the other listed operations require authentication. Employee actions use the identity in the JWT, not a user ID supplied by the frontend. The frontend hides unauthorized pages, but **the backend enforces access**.
+
+Production uses HTTPS. Database credentials, JWT keys and seeded account passwords must be supplied through environment variables/secrets, not committed to Git.
+
+## Running locally
+
+Requires Docker for the full app, or .NET 10 and Bun for separate development servers.
+
+For Docker, copy `.env.example` to `.env`, replace the example values, then run from the repository root:
+
+```bash
+docker compose up -d db
+docker compose run --build --rm api --migrate=true
+docker compose up --build -d
+```
+
+Open `http://localhost:8080`. Stop with `docker compose down`.
+
+For separate development servers, configure a local `Jwt__Key`, then run:
+
+```bash
+# Terminal 1, from server/API
+dotnet run --launch-profile http
+
+# Terminal 2, from client
+bun install --frozen-lockfile
+bun dev
+```
+
+The development client runs at `http://localhost:3000`, with the API at `http://localhost:5000`.
+
+## Testing and CI/CD
+
+
+We mainly followed **Test Last (TL)**: features were implemented first and then checked with manual and automated tests.
+
+Swagger section here
+
+For CI/CD we used three test levels:
+
+| Level | Tools | Examples |
+| --- | --- | --- |
+| Unit | xUnit | Date validation and holiday-account types |
+| Integration | xUnit, isolated SQLite database | Authentication, authorization, accrual, working schedules and holiday approvals |
+| End-to-end | Playwright | Login, employee holiday request and accountant approval through the browser |
+
+For example, `EmployeeRequest_AccountantApproval_UpdatesStatusAndLedger` checks that approving a holiday updates both its status and account entries. The Playwright accountant-approval test checks the same workflow through the interface. Integration tests use temporary databases and mocked public-holiday API responses.
+
+```bash
+# From repository root
+dotnet test server/Tests/Tests.csproj
+
+# From client
+bun run test:e2e
+```
+
+GitHub Actions runs backend and Playwright tests on pushes and pull requests to `main`/`master`. A separate workflow deploys to Fly.io on pushes to those branches.
+
+**CI evidence:** [https://github.com/federicobac/AbsenceResourcePlanningProject/pull/174]
+
+## Teamwork and GitHub Project
+
+We used GitHub branches (`harold`, `Federico` and `master`), issues and a project board to organize the work.
+
+- **Teamwork implementation:** [Peer-Cooding, review of code happened simultaneously, milestones were checked together]
+- **Pull request / code review example:** [https://github.com/federicobac/AbsenceResourcePlanningProject/pull/175 BUG FOUND now login requests arewere not going to the correct URL ]
+- **What worked / what we would change:** [Both team-members had up-to-date overview of the project status, each of us reached their desired learning milestones]
+
+**Project board progression**
+
+- **Halfway:** [ADD ACTUAL BOARD SCREENSHOT AND A SHORT COMMENT]
+- **Final:** [ADD ACTUAL BOARD SCREENSHOT AND A SHORT COMMENT]
+
+Store screenshots in `docs/evidence/` and link them here using relative Markdown image paths.
+
+## Sustainability
+
+We used a multi-stage Docker build, a minified frontend bundle and one production app serving both the API and frontend. These reduce what needs to be shipped or run, but we have **not measured an environmental benefit**.
+
+**Lighthouse:**
+
+- **Before:** [ADD SCREENSHOT, SCORES AND TEST DATE]
+- **After:** [ADD SCREENSHOT, SCORES AND TEST DATE]
+- **Change made:** [ADD WHAT WAS IMPROVED AND WHETHER THE SCORES CHANGED]
+
+Use the same page and comparable test settings for both measurements.
+
+## AI disclosure
+
+We used ChatGPT during development. Our use included:
+
+| Purpose | How we used it |
+| --- | --- |
+| Brainstorming | Discussing architecture, workflows and possible solutions |
+| Feedback | Reviewing code, explaining errors and suggesting improvements or tests |
+| Code generation | Producing code suggestions and snippets that we adapted during development |
+
+We remain responsible for understanding and checking AI suggestions against our requirements and tests.
+
+## Further development
+
+- **Deactivate employees instead of deleting them.** Add active/inactive status, block inactive logins, preserve past holiday/accounting records and handle the accrual cutoff correctly. Reactivation can be considered later(it would required a new type of ledger entry for these gaps to ensure accurate accruals ).
+
+**Known limitation:** Employee deletion is currently blocked when holiday-account history exists. We want to replace deletion with deactivation so accounting records remain accessible; this is planned work, not an implemented feature.
+
+- Make deployment depend on successful automated tests. **Deployment is not currently dependent on a passing test workflow.**
+- Expand test coverage for unusual holiday and authorization cases.
+- Improve monitoring, accessibility and performance using measured results.
+
+These are planned improvements, not features currently implemented.
