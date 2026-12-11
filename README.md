@@ -6,8 +6,8 @@ A web application for managing employee holidays and absences at Business Esbjer
 
 - **Repository:** [AbsenceResourcePlanningProject](https://github.com/federicobac/AbsenceResourcePlanningProject)
 - **Deployed application:** [https://absenceresourceplanningproject-calm-snowflake-2777.fly.dev]
-- **API:** Same deployed host, with endpoints under `/api` — [https://absenceresourceplanningproject-calm-snowflake-2777.fly.dev/api]
-- **Swagger:** Available locally at `http://localhost:5000/swagger`; avaliable only in development.
+- **API/Swagger:** [https://absenceresourceplanningproject-calm-snowflake-2777.fly.dev/swagger]
+- **Swagger:** Available also locally at `http://localhost:5000/swagger`
 - **GitHub Project board:** [https://github.com/users/federicobac/projects/6]
 
 ## Current state
