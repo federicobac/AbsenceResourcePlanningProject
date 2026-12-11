@@ -77,6 +77,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
+// Enabled for all environments (including Production) so /swagger is accessible
+app.UseOpenApi();
+app.UseSwaggerUi();
+
 if (app.Environment.IsProduction())
 {
     // React Router owns non-file browser paths such as /holidays.
@@ -95,12 +99,8 @@ if (app.Environment.IsProduction())
             Path.Combine(app.Environment.WebRootPath!, "index.html"));
     });
 }
-else
-{
-    app.UseOpenApi();
-    app.UseSwaggerUi();
-}
 
 app.Run();
 
+// Accessible entry-point type to locate the app for testing
 public partial class Program { }
