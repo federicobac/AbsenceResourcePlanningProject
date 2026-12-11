@@ -137,7 +137,13 @@ We used GitHub branches (`harold`, `Federico` and `master`), issues and a projec
 
 **Project board progression**
 
-- **Halfway:** [ADD ACTUAL BOARD SCREENSHOT AND A SHORT COMMENT]
+- **Halfway:**
+
+  Project status on the 07/12/2026:
+  <img width="1008" height="568" alt="image" src="https://github.com/user-attachments/assets/0bfd9e6b-d48d-49f8-b556-6099230000ca" />
+
+
+  
 - **Final:** [ADD ACTUAL BOARD SCREENSHOT AND A SHORT COMMENT]
 
 Store screenshots in `docs/evidence/` and link them here using relative Markdown image paths.
