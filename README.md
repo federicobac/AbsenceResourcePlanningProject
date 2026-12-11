@@ -139,7 +139,7 @@ We used GitHub branches (`harold`, `Federico` and `master`), issues and a projec
 
 - **Halfway:**
 
-  The project has been splitted in 3 phases: phase 1 (project foundation), phase 2 (actual Business Esbjerg's project requirements and logic) and phase 3 (deployment and last stage). The following screenshot represent the project status on the 07/12/2026, when we were implementing phase 2:
+  The project has been splitted in 3 phases: phase 1 (project foundation and set-up; independent from phase 2), phase 2 (actual Business Esbjerg's project requirements and logic, frontend implementation, refactoring, testing and github actions) and phase 3 (database migration, deployment and README file). The following screenshot represent the project status on the 07/12/2026, when we were implementing phase 2:
   <img width="1008" height="568" alt="image" src="https://github.com/user-attachments/assets/0bfd9e6b-d48d-49f8-b556-6099230000ca" />
   
 - **Final:**
