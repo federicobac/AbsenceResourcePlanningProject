@@ -139,13 +139,15 @@ We used GitHub branches (`harold`, `Federico` and `master`), issues and a projec
 
 - **Halfway:**
 
-  Project status on the 07/12/2026:
+  The project has been splitted in 3 phases: phase 1 (project foundation), phase 2 (actual Business Esbjerg's project requirements and logic) and phase 3 (deployment and last stage). The following screenshot represent the project status on the 07/12/2026, when we were implementing phase 2:
   <img width="1008" height="568" alt="image" src="https://github.com/user-attachments/assets/0bfd9e6b-d48d-49f8-b556-6099230000ca" />
-
-
   
-- **Final:** [ADD ACTUAL BOARD SCREENSHOT AND A SHORT COMMENT]
+- **Final:**
 
+  Project status after phase 3 of the project on 11/12/2026:
+  <img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/03224c82-9ebe-4512-a59f-caba8e29bafe" />
+  
+  See section "Further development" for future work plans for improvements
 
 ## Sustainability
 
