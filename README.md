@@ -161,6 +161,3 @@ We remain responsible for understanding and checking AI suggestions against our 
 
 - Make deployment depend on successful automated tests. **Deployment is not currently dependent on a passing test workflow.**
 - Expand test coverage for unusual holiday and authorization cases.
-- Improve monitoring, accessibility and performance using measured results.
-
-These are planned improvements, not features currently implemented.
