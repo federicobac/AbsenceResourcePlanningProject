@@ -136,6 +136,7 @@ We used GitHub branches (`harold`, `federico` and `master`), issues and a projec
 - **What worked / what we would change:** Both team-members had up-to-date overview of the project status, each of us reached their desired learning milestones. Peer coding improved code quality, sped up onboarding, and eliminated knowledge silos through real-time collaboration. However, it also reduced short-term feature output by putting two developers on one task, making the development of the single features more time consuming.
 
 **Project board progression**
+
 The project has been splitted in 3 phases: phase 1 (project foundation and set-up; independent from phase 2), phase 2 (actual Business Esbjerg's project requirements and logic, frontend implementation, refactoring, testing and github actions) and phase 3 (database migration, deployment and README file).
 
 - **Halfway:**
