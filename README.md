@@ -147,9 +147,9 @@ We used GitHub branches (`harold`, `federico` and `master`), issues and a projec
   Project status after phase 3 of the project on 11/12/2026:
   <img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/03224c82-9ebe-4512-a59f-caba8e29bafe" />
 
+  Open issues (See final section "Further development" for future work plans for improvements):
   <img width="1365" height="449" alt="image" src="https://github.com/user-attachments/assets/8ec63d78-710a-447c-ad88-cf1eb5f3a5fc" />
 
-  See final section "Further development" for future work plans for improvements
 
 ## Sustainability
 
