@@ -129,7 +129,7 @@ GitHub Actions runs backend and Playwright tests on pushes and pull requests to 
 
 ## Teamwork and GitHub Project
 
-We used GitHub branches (`harold`, `Federico` and `master`), issues and a project board to organize the work.
+We used GitHub branches (`harold`, `federico` and `master`), issues and a project board to organize the work.
 
 - **Teamwork implementation:** Peer-Cooding, review of code happened simultaneously and milestones were checked together. This way of working improved code quality (real-time review catched bugs early and led to cleaner overall project design), sped up team learning (shared context and project overview prevents single points of failure and speeds up the knowledge-sharing process), and reduces knowledge silos (working together on defining the desing as well as on the implementation of the project features).
 - **Pull request / code review example:** https://github.com/federicobac/AbsenceResourcePlanningProject/pull/175 This example showed how the created pull request was blocking the CI tests because of a bug found (the login requests was not successfull because of incorrect URL): once the bug was fixed, the pull request showed successfully passed CI tests, allowing us to merge and close the PR.
