@@ -174,8 +174,9 @@ We used GitHub branches (`harold`, `federico` and `master`), issues and a projec
 | Design | Figma AI was used to design the prototype for the system application |
 | Feedback | Reviewing code, explaining errors and suggesting improvements or tests |
 | Code generation | Producing code suggestions and snippets that we adapted during development |
+| AI-generated files | `index.css`, `SharedHolidayCalendar.ts`, majority of return statement within `AccountantPage.tsx`, `TestWebApplicationFactory.cs` used to set the other tests, `github/workflows/tests.yml`, `github/workflows/fly-deploy.yml`, `Infra/Migrations/EnsureAccrualPostingMonth`, `Infra/Migrations/InitialSchema`, `Infra/Migrations/StructuralConstraints`, `API/Extensions/DatabaseExtensions`, `API/Extensions/DatabaseMigrationExtensions` |
 
-We remain responsible for understanding and checking AI suggestions against our requirements and tests.
+**Disclaimer**: during the project we remained responsible for understanding and checking AI suggestions against our requirements and tests, including the AI-generated files.
 
 ## Further development
 
