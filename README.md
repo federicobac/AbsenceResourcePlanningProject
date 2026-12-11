@@ -163,7 +163,8 @@ We used GitHub branches (`harold`, `Federico` and `master`), issues and a projec
   <img width="1920" height="1091" alt="lighthouse" src="https://github.com/user-attachments/assets/4592c4a0-c020-47c9-b0bb-12d733294d32" />
 
 - **Change made:**
-  As documented by our pull request [https://github.com/federicobac/AbsenceResourcePlanningProject/pull/176], we decided to implement two feature within the Admin page/Administration section: pagination and a navigation bar that allow the Admin to search for users. The implementation of the feature was done to provide a better user experience for the admin, and attemped to reach a better overall Lighthouse score
+  After the deployment phase, we realize that the overall Lighthouse score of our deployment application was good. However, we decided to implement some features to improve the user experience.
+  As documented by our pull request [https://github.com/federicobac/AbsenceResourcePlanningProject/pull/176], we decided to implement two feature within the Admin page/Administration section: pagination and a navigation bar that allow the Admin to search for users. The implementation of the feature was done to provide a better UX/UI for the admin, and attemped to reach a better overall Lighthouse score. In fact, adding pagination and a search significantly boosted our Lighthouse Performance score, primarily by reducing the initial payload size, DOM size, and main-thread JavaScript work.
 
 ## AI disclosure
 
