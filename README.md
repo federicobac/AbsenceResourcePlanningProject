@@ -154,7 +154,8 @@ We used a multi-stage Docker build, a minified frontend bundle and one productio
 **Lighthouse:**
 
 - **Before:** [ADD SCREENSHOT, SCORES AND TEST DATE]
-- **After:** [ADD SCREENSHOT, SCORES AND TEST DATE]
+- **After:** [<img width="1920" height="1091" alt="lighthouse" src="https://github.com/user-attachments/assets/4592c4a0-c020-47c9-b0bb-12d733294d32" />
+]
 - **Change made:** [ADD WHAT WAS IMPROVED AND WHETHER THE SCORES CHANGED]
 
 Use the same page and comparable test settings for both measurements.
