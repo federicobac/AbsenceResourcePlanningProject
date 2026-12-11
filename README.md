@@ -6,8 +6,8 @@ A web application for managing employee holidays and absences at Business Esbjer
 
 - **Repository:** [AbsenceResourcePlanningProject](https://github.com/federicobac/AbsenceResourcePlanningProject)
 - **Deployed application:** [https://absenceresourceplanningproject-calm-snowflake-2777.fly.dev]
-- **API:** Same deployed host, with endpoints under `/api` — [https://absenceresourceplanningproject-calm-snowflake-2777.fly.dev/api]
-- **Swagger:** Available locally at `http://localhost:5000/swagger`; avaliable only in development.
+- **API/Swagger:** [https://absenceresourceplanningproject-calm-snowflake-2777.fly.dev/swagger]
+- **Swagger:** Available also locally at `http://localhost:5000/swagger`
 - **GitHub Project board:** [https://github.com/users/federicobac/projects/6]
 
 ## Current state
@@ -129,7 +129,7 @@ GitHub Actions runs backend and Playwright tests on pushes and pull requests to 
 
 ## Teamwork and GitHub Project
 
-We used GitHub branches (`harold`, `Federico` and `master`), issues and a project board to organize the work.
+We used GitHub branches (`harold`, `federico` and `master`), issues and a project board to organize the work.
 
 - **Teamwork implementation:** Peer-Cooding, review of code happened simultaneously and milestones were checked together. This way of working improved code quality (real-time review catched bugs early and led to cleaner overall project design), sped up team learning (shared context and project overview prevents single points of failure and speeds up the knowledge-sharing process), and reduces knowledge silos (working together on defining the desing as well as on the implementation of the project features).
 - **Pull request / code review example:** https://github.com/federicobac/AbsenceResourcePlanningProject/pull/175 This example showed how the created pull request was blocking the CI tests because of a bug found (the login requests was not successfull because of incorrect URL): once the bug was fixed, the pull request showed successfully passed CI tests, allowing us to merge and close the PR.
@@ -137,20 +137,34 @@ We used GitHub branches (`harold`, `Federico` and `master`), issues and a projec
 
 **Project board progression**
 
-- **Halfway:** [ADD ACTUAL BOARD SCREENSHOT AND A SHORT COMMENT]
-- **Final:** [ADD ACTUAL BOARD SCREENSHOT AND A SHORT COMMENT]
+- **Halfway:**
 
-Store screenshots in `docs/evidence/` and link them here using relative Markdown image paths.
+  The project has been splitted in 3 phases: phase 1 (project foundation and set-up; independent from phase 2), phase 2 (actual Business Esbjerg's project requirements and logic, frontend implementation, refactoring, testing and github actions) and phase 3 (database migration, deployment and README file). The following screenshot represent the project status on the 07/12/2026, when we were implementing phase 2:
+  <img width="1008" height="568" alt="image" src="https://github.com/user-attachments/assets/0bfd9e6b-d48d-49f8-b556-6099230000ca" />
+  
+- **Final:**
+
+  Project status after phase 3 of the project on 11/12/2026:
+  <img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/03224c82-9ebe-4512-a59f-caba8e29bafe" />
+  
+  See section "Further development" for future work plans for improvements
 
 ## Sustainability
 
 **Lighthouse:**
 
-- **Before:** [ADD SCREENSHOT, SCORES AND TEST DATE]
-- **After:** [ADD SCREENSHOT, SCORES AND TEST DATE]
-- **Change made:** [ADD WHAT WAS IMPROVED AND WHETHER THE SCORES CHANGED]
+- **Before:**
 
-Use the same page and comparable test settings for both measurements.
+  <img width="1008" height="568" alt="image" src="https://github.com/user-attachments/assets/4bbdfe5f-7104-4d5a-bcf2-abb70386e7f9" />
+
+
+- **After:**
+
+  <img width="1920" height="1091" alt="lighthouse" src="https://github.com/user-attachments/assets/4592c4a0-c020-47c9-b0bb-12d733294d32" />
+
+- **Change made:**
+  After the deployment phase, we realize that the overall Lighthouse score of our deployment application was good. However, we decided to implement some features to improve the user experience.
+  As documented by our pull request [https://github.com/federicobac/AbsenceResourcePlanningProject/pull/176], we decided to implement two feature within the Admin page/Administration section: pagination and a navigation bar that allow the Admin to search for users. The implementation of the feature was done to provide a better UX/UI for the admin, and attemped to reach a better overall Lighthouse score. In fact, adding pagination and a search significantly boosted our Lighthouse Performance score, primarily by reducing the initial payload size, DOM size, and main-thread JavaScript work.
 
 ## AI disclosure
 
@@ -165,14 +179,9 @@ We remain responsible for understanding and checking AI suggestions against our 
 
 ## Further development
 
-- Employee Deactivation (Soft Delete)
-
-The current deletion functionality prevents removing employees with holiday records, as their history must be preserved for accounting purposes.
-
-A better approach would be to introduce an **Active/Inactive status** instead of permanent deletion. This would require updating the user CRUD operations, frontend, and accrual logic.
-
+- **Employee Deactivation (Soft Delete)**: The current deletion functionality prevents removing employees with holiday records, as their history must be preserved for accounting purposes.
+A better approach would be to introduce an **Active/Inactive status** instead of permanent deletion. This would require updating the user CRUD operations,frontend, and accrual logic.
 We would also introduce a new ledger entry type to track inactive periods, during which employees accrue **0 hours**. When reactivated, a new accrual period would begin using the applicable rules, preventing retroactive accrual for inactive periods.
-
 New employees would be active by default. Inactive employees would be hidden from the UI by default but remain accessible through search or filtering, preserving their records and accounting history.
 
 **Known limitation:** Employee deletion is currently blocked when holiday-account history exists. We want to replace deletion with deactivation so accounting records remain accessible; this is planned work, not an implemented feature.
