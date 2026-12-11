@@ -77,6 +77,10 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
+// Enabled for all environments (including Production) so /swagger is accessible
+app.UseOpenApi();
+app.UseSwaggerUi();
+
 if (app.Environment.IsProduction())
 {
     // React Router owns non-file browser paths such as /holidays.
@@ -94,11 +98,6 @@ if (app.Environment.IsProduction())
         await context.Response.SendFileAsync(
             Path.Combine(app.Environment.WebRootPath!, "index.html"));
     });
-}
-else
-{
-    app.UseOpenApi();
-    app.UseSwaggerUi();
 }
 
 app.Run();
