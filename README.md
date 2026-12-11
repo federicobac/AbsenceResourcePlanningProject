@@ -142,8 +142,6 @@ Store screenshots in `docs/evidence/` and link them here using relative Markdown
 
 ## Sustainability
 
-We used a multi-stage Docker build, a minified frontend bundle and one production app serving both the API and frontend. These reduce what needs to be shipped or run, but we have **not measured an environmental benefit**.
-
 **Lighthouse:**
 
 - **Before:** [ADD SCREENSHOT, SCORES AND TEST DATE]
