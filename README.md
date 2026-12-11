@@ -146,7 +146,6 @@ We used GitHub branches (`harold`, `Federico` and `master`), issues and a projec
   
 - **Final:** [ADD ACTUAL BOARD SCREENSHOT AND A SHORT COMMENT]
 
-Store screenshots in `docs/evidence/` and link them here using relative Markdown image paths.
 
 ## Sustainability
 
