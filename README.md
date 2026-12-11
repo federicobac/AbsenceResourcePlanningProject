@@ -21,9 +21,6 @@ The project includes:
 - Automatic Danish public-holiday imports and holiday accrual processing.
 - A shared holiday calendar and role-specific interfaces.
 
-
-**Final verification:** [ADD production status, last successful test run and any confirmed bugs.]
-
 ## Technology and structure
 
 | Part | Technology / responsibility |
@@ -36,6 +33,20 @@ The project includes:
 | `.github/workflows/` | Automated tests and Fly.io deployment |
 
 We keep business rules in the service layer, database access in infrastructure, and HTTP handling in controllers. DTOs separate API requests from database entities. Development uses SQLite; the deployed configuration uses PostgreSQL. In Production, ASP.NET Core also serves the built React app.
+
+### Program.cs Refactoring and Dependency Injection
+
+As the project grew, `Program.cs` became cluttered with service registrations and configuration. We refactored it by moving these responsibilities into extension classes.
+
+We introduced `ServiceCollectionExtensions.cs` in the Service layer to centralize dependency injection for application services, security, and utilities. We also separated database configuration, migrations, JWT authentication, and Swagger setup into extension classes within `API/Extensions/`.
+
+This allows us to register services through simple calls such as:
+
+```csharp
+builder.Services.AddServiceLayer(jwtSettings);
+```
+
+The refactoring keeps `Program.cs` focused on application startup and middleware configuration, making the code easier to read, maintain, and extend without changing its functionality.
 
 ## Security and authorization
 
