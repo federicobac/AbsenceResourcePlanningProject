@@ -143,11 +143,10 @@ Use the same page and comparable test settings for both measurements.
 
 ## AI disclosure
 
-We used ChatGPT during development. Our use included:
-
 | Purpose | How we used it |
 | --- | --- |
 | Brainstorming | Discussing architecture, workflows and possible solutions |
+| Design | Figma AI was used to design the prototype for the system application |
 | Feedback | Reviewing code, explaining errors and suggesting improvements or tests |
 | Code generation | Producing code suggestions and snippets that we adapted during development |
 
