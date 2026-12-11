@@ -101,7 +101,9 @@ The development client runs at `http://localhost:3000`, with the API at `http://
 
 We mainly followed **Test Last (TL)**: features were implemented first and then checked with manual and automated tests.
 
-Swagger section here
+We used **Swagger for manual API testing** throughout development. After implementing endpoints, we tested requests and responses,
+checked validation errors, and verified authentication and role-based permissions using JWT tokens.
+This helped us identify and fix issues before moving on to automated testing and knowledge/insight on how to structure such tests.
 
 For CI/CD we used three test levels:
 
@@ -163,7 +165,15 @@ We remain responsible for understanding and checking AI suggestions against our 
 
 ## Further development
 
-- **Deactivate employees instead of deleting them.** Add active/inactive status, block inactive logins, preserve past holiday/accounting records and handle the accrual cutoff correctly. Reactivation can be considered later(it would required a new type of ledger entry for these gaps to ensure accurate accruals ).
+- Employee Deactivation (Soft Delete)
+
+The current deletion functionality prevents removing employees with holiday records, as their history must be preserved for accounting purposes.
+
+A better approach would be to introduce an **Active/Inactive status** instead of permanent deletion. This would require updating the user CRUD operations, frontend, and accrual logic.
+
+We would also introduce a new ledger entry type to track inactive periods, during which employees accrue **0 hours**. When reactivated, a new accrual period would begin using the applicable rules, preventing retroactive accrual for inactive periods.
+
+New employees would be active by default. Inactive employees would be hidden from the UI by default but remain accessible through search or filtering, preserving their records and accounting history.
 
 **Known limitation:** Employee deletion is currently blocked when holiday-account history exists. We want to replace deletion with deactivation so accounting records remain accessible; this is planned work, not an implemented feature.
 
