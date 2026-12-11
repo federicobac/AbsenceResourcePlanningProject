@@ -147,7 +147,7 @@ We used GitHub branches (`harold`, `federico` and `master`), issues and a projec
   Project status after phase 3 of the project on 11/12/2026:
   <img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/03224c82-9ebe-4512-a59f-caba8e29bafe" />
   
-  See section "Further development" for future work plans for improvements
+  See final section "Further development" for future work plans for improvements
 
 ## Sustainability
 
@@ -173,7 +173,7 @@ We used GitHub branches (`harold`, `federico` and `master`), issues and a projec
 | Brainstorming | Discussing architecture, workflows and possible solutions |
 | Design | Figma AI was used to design the prototype for the system application |
 | Feedback | Reviewing code, explaining errors and suggesting improvements or tests |
-| Code generation | Producing code suggestions and snippets that we adapted during development |
+| Code generation | Producing code suggestions and snippets that we adapted during development, including commands/CLI commands |
 | AI-generated files | `index.css`, `SharedHolidayCalendar.ts`, majority of return statement within `AccountantPage.tsx`, `TestWebApplicationFactory.cs` used to set the other tests, `github/workflows/tests.yml`, `github/workflows/fly-deploy.yml`, `Infra/Migrations/EnsureAccrualPostingMonth`, `Infra/Migrations/InitialSchema`, `Infra/Migrations/StructuralConstraints`, `API/Extensions/DatabaseExtensions`, `API/Extensions/DatabaseMigrationExtensions` |
 
 **Disclaimer**: during the project we remained responsible for understanding and checking AI suggestions against our requirements and tests, including the AI-generated files.
