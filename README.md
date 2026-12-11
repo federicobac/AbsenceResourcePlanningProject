@@ -151,16 +151,19 @@ We used GitHub branches (`harold`, `Federico` and `master`), issues and a projec
 
 ## Sustainability
 
-We used a multi-stage Docker build, a minified frontend bundle and one production app serving both the API and frontend. These reduce what needs to be shipped or run, but we have **not measured an environmental benefit**.
-
 **Lighthouse:**
 
-- **Before:** [ADD SCREENSHOT, SCORES AND TEST DATE]
-- **After:** [<img width="1920" height="1091" alt="lighthouse" src="https://github.com/user-attachments/assets/4592c4a0-c020-47c9-b0bb-12d733294d32" />
-]
-- **Change made:** [ADD WHAT WAS IMPROVED AND WHETHER THE SCORES CHANGED]
+- **Before:**
 
-Use the same page and comparable test settings for both measurements.
+  <img width="1008" height="568" alt="image" src="https://github.com/user-attachments/assets/4bbdfe5f-7104-4d5a-bcf2-abb70386e7f9" />
+
+
+- **After:**
+
+  <img width="1920" height="1091" alt="lighthouse" src="https://github.com/user-attachments/assets/4592c4a0-c020-47c9-b0bb-12d733294d32" />
+
+- **Change made:**
+  As documented by our pull request [https://github.com/federicobac/AbsenceResourcePlanningProject/pull/176], we decided to implement two feature within the Admin page/Administration section: pagination and a navigation bar that allow the Admin to search for users. The implementation of the feature was done to provide a better user experience for the admin, and attemped to reach a better overall Lighthouse score
 
 ## AI disclosure
 
